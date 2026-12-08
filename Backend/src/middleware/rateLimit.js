@@ -13,4 +13,16 @@ const apiRateLimiter = rateLimit({
   },
 });
 
+const authRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  skip: () => config.isTest,
+  handler: (req, res, next) => {
+    next(ApiError.tooManyRequests('Too many authentication attempts, please try again later'));
+  },
+});
+
 module.exports = apiRateLimiter;
+module.exports.authRateLimiter = authRateLimiter;

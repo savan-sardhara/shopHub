@@ -1,4 +1,8 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './core/guards/auth.guard';
+import { roleGuard } from './core/guards/role.guard';
+import { AdminLayout } from './layouts/admin-layout/admin-layout';
+import { SellerLayout } from './layouts/seller-layout/seller-layout';
 import { StorefrontLayout } from './layouts/storefront-layout/storefront-layout';
 
 export const routes: Routes = [
@@ -16,7 +20,48 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./modules/catalog/catalog.routes').then((module) => module.CATALOG_ROUTES),
       },
-      { path: '**', redirectTo: '' },
+      {
+        path: '',
+        loadChildren: () =>
+          import('./modules/auth/auth.routes').then((module) => module.AUTH_ROUTES),
+      },
+      {
+        path: 'account',
+        canActivate: [authGuard],
+        loadChildren: () =>
+          import('./modules/account/account.routes').then((module) => module.ACCOUNT_ROUTES),
+      },
+      {
+        path: 'seller/apply',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./modules/seller/seller-apply').then((module) => module.SellerApplyPage),
+      },
     ],
   },
+  {
+    path: 'seller',
+    component: SellerLayout,
+    canActivate: [authGuard, roleGuard('seller')],
+    children: [
+      {
+        path: '',
+        loadChildren: () =>
+          import('./modules/seller/seller.routes').then((module) => module.SELLER_ROUTES),
+      },
+    ],
+  },
+  {
+    path: 'admin',
+    component: AdminLayout,
+    canActivate: [authGuard, roleGuard('admin')],
+    children: [
+      {
+        path: '',
+        loadChildren: () =>
+          import('./modules/admin/admin.routes').then((module) => module.ADMIN_ROUTES),
+      },
+    ],
+  },
+  { path: '**', redirectTo: '' },
 ];

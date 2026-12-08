@@ -1,0 +1,187 @@
+<section class="mx-auto max-w-[1200px] px-6 py-12 lg:px-10 lg:py-16">
+  <div class="flex flex-wrap items-end justify-between gap-5">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">Admin console</p>
+      <h1 class="mt-3 font-display text-5xl text-forest">Seller applications</h1>
+      <p class="mt-3 text-sm text-muted">
+        Review storefront requests and keep the marketplace curated.
+      </p>
+    </div>
+    <p class="text-sm text-muted">{{ meta().total }} in this queue</p>
+  </div>
+
+  <div class="mt-8 flex flex-wrap gap-2">
+    @for (tab of tabs; track tab.value) {
+      <button
+        type="button"
+        (click)="selectStatus(tab.value)"
+        class="rounded-control border px-4 py-2 text-sm font-semibold transition-colors"
+        [class]="
+          status() === tab.value
+            ? 'border-forest bg-forest text-white'
+            : 'border-hairline bg-surface text-forest hover:border-forest/30'
+        "
+      >
+        {{ tab.label }}
+      </button>
+    }
+  </div>
+
+  @if (message()) {
+    <p
+      class="mt-6 rounded-control border border-forest/20 bg-forest/5 px-4 py-3 text-sm text-forest"
+    >
+      {{ message() }}
+    </p>
+  }
+  @if (errorMessage()) {
+    <p
+      class="mt-6 rounded-control border border-terracotta/30 bg-terracotta/5 px-4 py-3 text-sm text-terracotta"
+    >
+      {{ errorMessage() }}
+    </p>
+  }
+
+  @if (isLoading() && !sellers.value().items.length) {
+    <div class="mt-6 space-y-4">
+      @for (index of [1, 2, 3]; track index) {
+        <div class="h-40 animate-pulse rounded-panel bg-surface"></div>
+      }
+    </div>
+  } @else if (sellers.status() === 'error') {
+    <div class="mt-6 rounded-panel border border-hairline bg-surface p-8">
+      <p class="text-sm text-terracotta">We could not load seller applications.</p>
+      <button
+        type="button"
+        (click)="sellers.reload()"
+        class="mt-4 rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white"
+      >
+        Retry
+      </button>
+    </div>
+  } @else if (sellers.value().items.length) {
+    <div class="mt-6 space-y-4">
+      @for (seller of sellers.value().items; track seller.id) {
+        <article class="rounded-panel border border-hairline bg-surface p-6">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div class="flex flex-wrap items-center gap-3">
+                <h2 class="font-display text-3xl text-forest">{{ seller.storeName }}</h2>
+                <span
+                  class="rounded-chip px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.1em]"
+                  [class]="
+                    seller.status === 'approved'
+                      ? 'bg-forest/10 text-forest'
+                      : seller.status === 'rejected'
+                        ? 'bg-terracotta/10 text-terracotta'
+                        : 'bg-citrus text-forest'
+                  "
+                >
+                  {{ seller.status }}
+                </span>
+              </div>
+              <p class="mt-2 text-sm text-muted">
+                {{ seller.user?.fullName }} · {{ seller.user?.email }}
+              </p>
+              <p class="mt-1 font-mono text-xs text-muted">{{ seller.storeSlug }}</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              @if (seller.status !== 'approved') {
+                <button
+                  type="button"
+                  (click)="approve(seller)"
+                  [disabled]="moderatingId() === seller.id"
+                  class="rounded-control bg-forest px-4 py-2 text-sm font-semibold text-white hover:bg-forest-soft disabled:opacity-60"
+                >
+                  {{ moderatingId() === seller.id ? 'Working…' : 'Approve' }}
+                </button>
+              }
+              @if (seller.status !== 'rejected') {
+                <button
+                  type="button"
+                  (click)="startReject(seller)"
+                  class="rounded-control border border-terracotta/30 bg-terracotta/5 px-4 py-2 text-sm font-semibold text-terracotta hover:bg-terracotta/10"
+                >
+                  Send back
+                </button>
+              }
+            </div>
+          </div>
+
+          @if (seller.description) {
+            <p class="mt-4 max-w-3xl text-sm leading-6 text-muted">{{ seller.description }}</p>
+          }
+
+          @if (seller.rejectionReason) {
+            <p
+              class="mt-4 rounded-control border border-hairline bg-canvas px-4 py-3 text-sm text-muted"
+            >
+              Previous note: {{ seller.rejectionReason }}
+            </p>
+          }
+
+          @if (rejectingId() === seller.id) {
+            <div class="mt-5 rounded-panel border border-hairline bg-canvas p-4">
+              <label
+                for="rejectionReason"
+                class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                >Reason for changes</label
+              >
+              <textarea
+                id="rejectionReason"
+                rows="3"
+                [value]="rejectionReason()"
+                (input)="rejectionReason.set($any($event.target).value)"
+                class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
+                placeholder="Tell the seller what needs updating."
+              ></textarea>
+              <div class="mt-3 flex gap-3">
+                <button
+                  type="button"
+                  (click)="confirmReject(seller)"
+                  [disabled]="moderatingId() === seller.id"
+                  class="rounded-control bg-terracotta px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                >
+                  Send back
+                </button>
+                <button
+                  type="button"
+                  (click)="cancelReject()"
+                  class="rounded-control border border-hairline px-4 py-2 text-sm font-semibold text-forest"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          }
+        </article>
+      }
+    </div>
+
+    @if (meta().totalPages > 1) {
+      <div class="mt-8 flex items-center justify-between gap-4 text-sm text-muted">
+        <button
+          type="button"
+          (click)="previousPage()"
+          [disabled]="page() === 1"
+          class="rounded-control border border-hairline bg-surface px-4 py-2 font-semibold text-forest disabled:opacity-40"
+        >
+          Previous
+        </button>
+        <span class="tabular-nums">Page {{ meta().page }} of {{ meta().totalPages }}</span>
+        <button
+          type="button"
+          (click)="nextPage()"
+          [disabled]="page() >= meta().totalPages"
+          class="rounded-control border border-hairline bg-surface px-4 py-2 font-semibold text-forest disabled:opacity-40"
+        >
+          Next
+        </button>
+      </div>
+    }
+  } @else {
+    <div class="mt-6 rounded-panel border border-hairline bg-surface p-8">
+      <p class="text-sm text-muted">Nothing in this queue right now.</p>
+    </div>
+  }
+</section>

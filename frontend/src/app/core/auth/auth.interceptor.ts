@@ -1,17 +1,32 @@
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { HttpInterceptorFn } from '@angular/common/http';
+import { catchError, switchMap, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 
+const skipRefreshUrls = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout'];
+
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const token = inject(AuthService).accessToken();
+  const auth = inject(AuthService);
+  const token = auth.accessToken();
+  const shouldSkipRefresh = skipRefreshUrls.some((url) => req.url.includes(url));
+  const request = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
 
-  if (!token) {
-    return next(req);
-  }
+  return next(request).pipe(
+    catchError((error: unknown) => {
+      if (!(error instanceof HttpErrorResponse) || error.status !== 401 || shouldSkipRefresh) {
+        return throwError(() => error);
+      }
 
-  return next(
-    req.clone({
-      setHeaders: { Authorization: `Bearer ${token}` },
+      return auth.refreshSession().pipe(
+        switchMap((session) =>
+          next(
+            req.clone({
+              setHeaders: { Authorization: `Bearer ${session.accessToken}` },
+            }),
+          ),
+        ),
+        catchError((refreshError: unknown) => throwError(() => refreshError)),
+      );
     }),
   );
 };

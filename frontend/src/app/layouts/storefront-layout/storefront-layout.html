@@ -26,6 +26,14 @@
           class="transition-colors duration-150 hover:text-forest"
           >Featured</a
         >
+        @if (user()?.role === 'seller') {
+          <a routerLink="/seller" class="transition-colors duration-150 hover:text-forest"
+            >Seller centre</a
+          >
+        }
+        @if (user()?.role === 'admin') {
+          <a routerLink="/admin" class="transition-colors duration-150 hover:text-forest">Admin</a>
+        }
       </nav>
 
       <div class="ml-auto flex items-center gap-1.5">
@@ -43,13 +51,19 @@
         >
           <span class="material-symbols-outlined text-[22px]">favorite</span>
         </button>
-        <button
-          type="button"
-          class="hidden h-10 w-10 items-center justify-center rounded-control text-ink transition-colors duration-150 hover:bg-surface sm:flex"
-          aria-label="Account"
+        <a
+          routerLink="/account"
+          class="flex h-10 w-10 items-center justify-center rounded-control text-ink transition-colors duration-150 hover:bg-surface"
+          [attr.aria-label]="user() ? 'Your account' : 'Sign in'"
         >
-          <span class="material-symbols-outlined text-[22px]">person</span>
-        </button>
+          @if (user(); as account) {
+            <span class="text-sm font-semibold uppercase text-forest">
+              {{ account.fullName.charAt(0) }}
+            </span>
+          } @else {
+            <span class="material-symbols-outlined text-[22px]">person</span>
+          }
+        </a>
         <button
           type="button"
           class="ml-1 flex h-10 items-center gap-2 rounded-control bg-forest px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-forest-soft"
@@ -80,6 +94,16 @@
           class="whitespace-nowrap transition-colors hover:text-forest"
           >Featured</a
         >
+        @if (user()?.role === 'seller') {
+          <a routerLink="/seller" class="whitespace-nowrap transition-colors hover:text-forest"
+            >Seller centre</a
+          >
+        }
+        @if (user()?.role === 'admin') {
+          <a routerLink="/admin" class="whitespace-nowrap transition-colors hover:text-forest"
+            >Admin</a
+          >
+        }
       </div>
     </nav>
   </header>

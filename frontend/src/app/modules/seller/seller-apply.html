@@ -1,0 +1,171 @@
+<section class="mx-auto max-w-[1100px] px-6 py-12 lg:px-10 lg:py-16">
+  <a routerLink="/account" class="text-sm font-semibold text-forest hover:underline"
+    >← Back to account</a
+  >
+
+  <div class="mt-6 grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
+    <div class="rounded-panel bg-forest p-8 text-canvas">
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-citrus">Sell on ShopHub</p>
+      <h1 class="mt-4 font-display text-4xl leading-[1.05]">
+        Bring your workshop to a wider room.
+      </h1>
+      <p class="mt-5 text-sm leading-6 text-canvas/70">
+        Tell us about your store. A ShopHub admin reviews every application before your seller tools
+        are unlocked.
+      </p>
+      <ul class="mt-8 space-y-3 border-t border-canvas/15 pt-5 text-sm text-canvas/70">
+        <li>Independent makers and small studios</li>
+        <li>Clear store name and a short description</li>
+        <li>Manual review, usually within one working day</li>
+      </ul>
+    </div>
+
+    <div class="rounded-panel border border-hairline bg-surface p-6 sm:p-8">
+      @if (profile.status() === 'loading' && !profile.value()) {
+        <div class="h-48 animate-pulse rounded-panel bg-canvas"></div>
+      } @else if (profile.status() === 'error') {
+        <h2 class="font-display text-3xl text-forest">We could not load your application</h2>
+        <p class="mt-3 text-sm text-muted">Try again in a moment.</p>
+        <button
+          type="button"
+          (click)="profile.reload()"
+          class="mt-5 rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white"
+        >
+          Retry
+        </button>
+      } @else if (profile.value(); as seller) {
+        @if (seller.status === 'approved') {
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">Approved</p>
+          <h2 class="mt-3 font-display text-4xl text-forest">{{ seller.storeName }}</h2>
+          <p class="mt-3 text-sm leading-6 text-muted">
+            Your storefront is approved. Product management arrives in the seller tools phase, but
+            your seller centre is ready.
+          </p>
+          <a
+            routerLink="/seller"
+            class="mt-6 inline-flex rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-soft"
+            >Open seller centre</a
+          >
+        } @else if (seller.status === 'pending') {
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">In review</p>
+          <h2 class="mt-3 font-display text-4xl text-forest">{{ seller.storeName }}</h2>
+          <p class="mt-3 text-sm leading-6 text-muted">
+            Your application is with the ShopHub team. You can check the status here once it has
+            been reviewed.
+          </p>
+          <div class="mt-6 flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              (click)="checkStatus()"
+              [disabled]="submitting()"
+              class="rounded-control border border-hairline bg-canvas px-5 py-2.5 text-sm font-semibold text-forest disabled:opacity-60"
+            >
+              {{ submitting() ? 'Checking…' : 'Check status' }}
+            </button>
+            <a routerLink="/account" class="text-sm font-semibold text-forest hover:underline"
+              >Back to account</a
+            >
+          </div>
+        } @else {
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">
+            Changes requested
+          </p>
+          <h2 class="mt-3 font-display text-4xl text-forest">{{ seller.storeName }}</h2>
+          @if (seller.rejectionReason) {
+            <div
+              class="mt-4 rounded-control border border-terracotta/30 bg-terracotta/5 px-4 py-3 text-sm leading-6 text-terracotta"
+            >
+              {{ seller.rejectionReason }}
+            </div>
+          }
+          <p class="mt-4 text-sm text-muted">
+            Update your store details below and resubmit for review.
+          </p>
+        }
+      } @else {
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">Application</p>
+        <h2 class="mt-3 font-display text-4xl text-forest">Open your storefront</h2>
+        <p class="mt-3 text-sm leading-6 text-muted">
+          Use the name shoppers will see. You can refine the description later.
+        </p>
+      }
+
+      @if (message()) {
+        <p
+          class="mt-5 rounded-control border border-forest/20 bg-forest/5 px-4 py-3 text-sm text-forest"
+        >
+          {{ message() }}
+        </p>
+      }
+      @if (errorMessage()) {
+        <p
+          class="mt-5 rounded-control border border-terracotta/30 bg-terracotta/5 px-4 py-3 text-sm text-terracotta"
+        >
+          {{ errorMessage() }}
+        </p>
+      }
+
+      @if (
+        user()?.role !== 'admin' &&
+        (!profile.value() ||
+          profile.value()?.status === 'rejected' ||
+          profile.value()?.status === 'suspended')
+      ) {
+        <form class="mt-7 space-y-5" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <div>
+            <label
+              for="storeName"
+              class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+              >Store name</label
+            >
+            <input
+              id="storeName"
+              type="text"
+              formControlName="storeName"
+              class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm outline-none transition-colors focus:border-forest"
+              placeholder="Mitti & Loom"
+            />
+            @if (form.controls.storeName.touched && form.controls.storeName.invalid) {
+              <p class="mt-2 text-xs text-terracotta">Use at least 3 characters.</p>
+            }
+          </div>
+          <div>
+            <label
+              for="description"
+              class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+              >What do you make?</label
+            >
+            <textarea
+              id="description"
+              rows="5"
+              formControlName="description"
+              class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm outline-none transition-colors focus:border-forest"
+              placeholder="A short note about your materials, process and the pieces you make."
+            ></textarea>
+          </div>
+          <button
+            type="submit"
+            [disabled]="submitting()"
+            class="rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-forest-soft disabled:opacity-60"
+          >
+            {{
+              submitting()
+                ? 'Submitting…'
+                : profile.value()
+                  ? 'Resubmit application'
+                  : 'Submit application'
+            }}
+          </button>
+        </form>
+      }
+
+      @if (user()?.role === 'admin') {
+        <p
+          class="mt-6 rounded-control border border-hairline bg-canvas px-4 py-3 text-sm text-muted"
+        >
+          Admin accounts manage seller applications from the admin console.
+        </p>
+      }
+    </div>
+  </div>
+</section>

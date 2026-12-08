@@ -1,0 +1,101 @@
+<section
+  class="mx-auto grid max-w-[1440px] gap-10 px-6 py-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-stretch lg:px-10 lg:py-20"
+>
+  <div class="flex flex-col justify-between rounded-panel bg-forest p-8 text-canvas sm:p-10">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-citrus">ShopHub account</p>
+      <h1 class="mt-5 font-display text-5xl leading-[1.02] sm:text-6xl">
+        Keep your considered pieces in one place.
+      </h1>
+      <p class="mt-6 max-w-md text-sm leading-6 text-canvas/70">
+        Save addresses, follow your orders and manage your storefront from a single account.
+      </p>
+    </div>
+    <div class="mt-12 border-t border-canvas/15 pt-5 text-sm text-canvas/60">
+      <p>One account works across shopping, selling and administration.</p>
+      <p class="mt-2 font-mono text-xs uppercase tracking-[0.16em]">INR · India</p>
+    </div>
+  </div>
+
+  <div class="rounded-panel border border-hairline bg-surface p-8 sm:p-10">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">
+          Welcome back
+        </p>
+        <h2 class="mt-3 font-display text-4xl text-forest">Sign in</h2>
+      </div>
+      <a
+        routerLink="/register"
+        class="text-sm font-semibold text-forest underline decoration-hairline underline-offset-4 hover:decoration-forest"
+        >Create an account</a
+      >
+    </div>
+
+    <form class="mt-8 space-y-5" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div>
+        <label for="email" class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+          >Email</label
+        >
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-forest"
+          placeholder="you@example.com"
+        />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <p class="mt-2 text-xs text-terracotta">Enter a valid email address.</p>
+        }
+      </div>
+
+      <div>
+        <label for="password" class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+          >Password</label
+        >
+        <input
+          id="password"
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+          class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-forest"
+          placeholder="At least 8 characters"
+        />
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <p class="mt-2 text-xs text-terracotta">Enter your password.</p>
+        }
+      </div>
+
+      @if (errorMessage()) {
+        <p
+          class="rounded-control border border-terracotta/30 bg-terracotta/5 px-4 py-3 text-sm text-terracotta"
+        >
+          {{ errorMessage() }}
+        </p>
+      }
+
+      <button
+        type="submit"
+        [disabled]="submitting()"
+        class="w-full rounded-control bg-forest px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-forest-soft disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {{ submitting() ? 'Signing in…' : 'Sign in' }}
+      </button>
+    </form>
+
+    @if (!isProduction) {
+      <div class="mt-8 rounded-panel border border-hairline bg-canvas p-5 text-sm text-muted">
+        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-forest">
+          Demo accounts · password {{ 'Password123!' }}
+        </p>
+        <ul class="mt-3 space-y-1.5 font-mono text-[12px]">
+          <li>customer@shophub.local · customer</li>
+          <li>seller@shophub.local · approved seller</li>
+          <li>pending@shophub.local · pending seller</li>
+          <li>admin@shophub.local · admin</li>
+        </ul>
+      </div>
+    }
+  </div>
+</section>

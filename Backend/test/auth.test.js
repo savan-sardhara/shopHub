@@ -3,7 +3,7 @@ const request = require('supertest');
 const { authenticate } = require('../src/middleware/auth');
 const authorize = require('../src/middleware/authorize');
 const { errorHandler } = require('../src/middleware/errorHandler');
-const { signAccessToken } = require('../src/utils/tokens');
+const { signAccessToken, signRefreshToken } = require('../src/utils/tokens');
 
 const buildApp = () => {
   const app = express();
@@ -44,6 +44,16 @@ describe('auth middleware', () => {
 
   it('rejects invalid credentials', async () => {
     const response = await request(app).get('/me').set('authorization', 'Bearer nope');
+    expect(response.status).toBe(401);
+    expect(response.body.error.details.code).toBe('invalid_token');
+  });
+
+  it('rejects a refresh token used as an access token', async () => {
+    const refreshToken = signRefreshToken({ sub: 'user-123', jti: 'token-123' });
+    const response = await request(app)
+      .get('/me')
+      .set('authorization', `Bearer ${refreshToken}`);
+
     expect(response.status).toBe(401);
     expect(response.body.error.details.code).toBe('invalid_token');
   });
