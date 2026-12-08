@@ -1,0 +1,515 @@
+{
+  "designSystem": {
+    "name": "ShopHub — Design System",
+    "asset": "assets/canvas_node_node_6021318412430939820",
+    "project": "projects/13734692878847197533"
+  },
+  "identity": {
+    "voice": "ShopHub speaks like a thoughtful shopkeeper and magazine editor—warm, knowledgeable, unhurried, and free of hype.\n\n- **Tone of Voice:** Warm, assured, and concise. Say *\"Hand-thrown stoneware mug with a matte mineral glaze\"* rather than *\"MUST-HAVE! Best-selling coffee mug at an UNBEATABLE price!\"*\n- **Capitalization:** Use **sentence case** for editorial headings, navigation links, buttons, filter chips, and form labels. Reserve uppercase strictly for tiny `label-sm` category eyebrows (`HOME OBJECTS`, `NEW ARRIVAL`) with generous letter-spacing.\n- **Terminology:** Use consistent storefront terms: **Bag** (not Cart/Basket), **Saved** (not Wishlist), **Explore** (not Browse All), **Out of stock** (not Sold Out / Unavailable).\n- **Action Labels:** Use clear verb-first labels (*Add to bag*, *View details*, *Apply filters*, *Continue to checkout*), never vague labels like *Submit* or *OK*.\n- **Empty & Error States:** Empty states stay calm and helpful (*\"Your bag is currently empty\"* + *Explore new arrivals*). Errors explain what went wrong and offer a direct next step.\n- **Currency & Numbers:** Format Indian prices in INR with the Rupee symbol and Indian numbering commas (`₹2,450`, `₹14,900`) using `tabular-nums`. Always display MRP/taxes clarity cleanly without visual clutter.",
+    "description": "ShopHub is a single-vendor, multi-category online discovery store in India (brand name kept modular and easy to replace). The interface combines the quiet authority of an independent design magazine with the clarity and reliability of a modern retail storefront. Rather than competing for attention with dense promotional banners, aggressive badges, or mass-market templates, ShopHub lets art-directed product photography, restrained typography, and generous breathing room lead the experience.\n\nThe visual direction blends **Editorial Minimalism** with **Tactile Craft**: warm parchment-tinted backgrounds (`#F6F4EE`), crisp white product surfaces (`#FFFFFF`), thin hairline borders (`#E7E4DB`), and intentional asymmetrical compositions. Shopping interactions—filtering, variant selection, cart drawers, and checkout—remain familiar, predictable, and effortless.",
+    "statement": "A warm, editorial-first e-commerce design system for ShopHub, a curated multi-category discovery store in India.",
+    "name": "ShopHub — Editorial Commerce"
+  },
+  "tokens": {
+    "radius": [
+      {
+        "name": "DEFAULT",
+        "id": "DEFAULT",
+        "value": "8px"
+      },
+      {
+        "name": "btn",
+        "value": "10px",
+        "id": "btn"
+      },
+      {
+        "value": "9999px",
+        "name": "full",
+        "id": "full"
+      },
+      {
+        "value": "16px",
+        "id": "lg",
+        "name": "lg"
+      },
+      {
+        "value": "12px",
+        "name": "md",
+        "id": "md"
+      },
+      {
+        "value": "6px",
+        "id": "sm",
+        "name": "sm"
+      },
+      {
+        "value": "4px",
+        "name": "xs",
+        "id": "xs"
+      }
+    ],
+    "colors": [
+      {
+        "role": "error",
+        "foreground": "#FFFFFF",
+        "name": "Error",
+        "value": "#BA1A1A",
+        "id": "error"
+      },
+      {
+        "role": "outline",
+        "value": "#E7E4DB",
+        "id": "outline",
+        "name": "Outline"
+      },
+      {
+        "role": "outline-variant",
+        "name": "Outline Variant",
+        "value": "#C0C9C2",
+        "id": "outline-variant"
+      },
+      {
+        "id": "primary",
+        "foreground": "#FFFFFF",
+        "role": "primary",
+        "name": "Primary",
+        "value": "#173F35"
+      },
+      {
+        "name": "Secondary",
+        "role": "secondary",
+        "value": "#A33D21",
+        "id": "secondary",
+        "foreground": "#FFFFFF"
+      },
+      {
+        "foreground": "#FFFFFF",
+        "id": "success",
+        "name": "Success",
+        "role": "success",
+        "value": "#274E43"
+      },
+      {
+        "foreground": "#202521",
+        "id": "surface",
+        "name": "Surface",
+        "value": "#F6F4EE",
+        "role": "surface"
+      },
+      {
+        "role": "surface-variant",
+        "foreground": "#58605B",
+        "id": "surface-variant",
+        "name": "Surface Variant",
+        "value": "#FFFFFF"
+      },
+      {
+        "foreground": "#1A1E00",
+        "role": "tertiary",
+        "value": "#DCEB78",
+        "name": "Tertiary",
+        "id": "tertiary"
+      },
+      {
+        "role": "citrus",
+        "id": "citrus",
+        "name": "Citrus",
+        "value": "#DCEB78"
+      },
+      {
+        "role": "deep-forest",
+        "name": "Deep Forest",
+        "value": "#173F35",
+        "id": "deep-forest"
+      },
+      {
+        "value": "#FFEDEA",
+        "name": "Error Container",
+        "role": "error-container",
+        "foreground": "#410002",
+        "id": "error-container"
+      },
+      {
+        "name": "Primary Container",
+        "value": "#CFFAEB",
+        "role": "primary-container",
+        "id": "primary-container",
+        "foreground": "#002019"
+      },
+      {
+        "value": "#202521",
+        "name": "Primary Text",
+        "id": "primary-text",
+        "role": "primary-text"
+      },
+      {
+        "value": "#FFEDE9",
+        "role": "secondary-container",
+        "foreground": "#601400",
+        "name": "Secondary Container",
+        "id": "secondary-container"
+      },
+      {
+        "value": "#68716B",
+        "id": "secondary-text",
+        "name": "Secondary Text",
+        "role": "secondary-text"
+      },
+      {
+        "value": "#E7E4DB",
+        "name": "Subtle Border",
+        "role": "subtle-border",
+        "id": "subtle-border"
+      },
+      {
+        "id": "terracotta",
+        "name": "Terracotta",
+        "value": "#D96545",
+        "role": "terracotta"
+      },
+      {
+        "name": "Tertiary Container",
+        "id": "tertiary-container",
+        "role": "tertiary-container",
+        "foreground": "#1A1E00",
+        "value": "#EBFA85"
+      },
+      {
+        "value": "#F6F4EE",
+        "name": "Warm Canvas",
+        "role": "warm-canvas",
+        "id": "warm-canvas"
+      },
+      {
+        "role": "white-surface",
+        "value": "#FFFFFF",
+        "name": "White Surface",
+        "id": "white-surface"
+      }
+    ],
+    "type": [
+      {
+        "name": "Body LG",
+        "size": "16px",
+        "letterSpacing": "0px",
+        "family": "Manrope",
+        "id": "body-lg",
+        "lineHeight": "26px",
+        "weight": 400
+      },
+      {
+        "family": "Manrope",
+        "lineHeight": "22px",
+        "letterSpacing": "0px",
+        "weight": 400,
+        "id": "body-md",
+        "name": "Body MD",
+        "size": "14px"
+      },
+      {
+        "family": "Manrope",
+        "name": "Body SM",
+        "size": "12px",
+        "lineHeight": "18px",
+        "letterSpacing": "0.1px",
+        "id": "body-sm",
+        "weight": 400
+      },
+      {
+        "family": "Newsreader",
+        "name": "Display LG",
+        "size": "56px",
+        "id": "display-lg",
+        "letterSpacing": "-0.5px",
+        "weight": 400,
+        "lineHeight": "62px"
+      },
+      {
+        "id": "display-md",
+        "family": "Newsreader",
+        "letterSpacing": "-0.4px",
+        "weight": 400,
+        "name": "Display MD",
+        "size": "44px",
+        "lineHeight": "50px"
+      },
+      {
+        "lineHeight": "44px",
+        "family": "Newsreader",
+        "name": "Headline LG",
+        "size": "36px",
+        "id": "headline-lg",
+        "letterSpacing": "-0.25px",
+        "weight": 400
+      },
+      {
+        "id": "headline-md",
+        "lineHeight": "34px",
+        "family": "Newsreader",
+        "letterSpacing": "-0.15px",
+        "weight": 500,
+        "name": "Headline MD",
+        "size": "28px"
+      },
+      {
+        "name": "Headline SM",
+        "size": "22px",
+        "weight": 600,
+        "letterSpacing": "-0.1px",
+        "id": "headline-sm",
+        "family": "Manrope",
+        "lineHeight": "28px"
+      },
+      {
+        "weight": 600,
+        "lineHeight": "20px",
+        "id": "label-lg",
+        "family": "Manrope",
+        "letterSpacing": "0.2px",
+        "name": "Label LG",
+        "size": "14px"
+      },
+      {
+        "letterSpacing": "0.3px",
+        "family": "Manrope",
+        "lineHeight": "16px",
+        "weight": 600,
+        "id": "label-md",
+        "name": "Label MD",
+        "size": "12px"
+      },
+      {
+        "name": "Label SM",
+        "size": "11px",
+        "letterSpacing": "0.4px",
+        "weight": 600,
+        "lineHeight": "14px",
+        "family": "Manrope",
+        "id": "label-sm"
+      },
+      {
+        "id": "mono-sm",
+        "name": "Mono SM",
+        "size": "12px",
+        "weight": 400,
+        "letterSpacing": "0px",
+        "lineHeight": "18px",
+        "family": "Source Code Pro"
+      },
+      {
+        "lineHeight": "26px",
+        "weight": 600,
+        "name": "Title LG",
+        "size": "18px",
+        "family": "Manrope",
+        "id": "title-lg",
+        "letterSpacing": "0px"
+      },
+      {
+        "id": "title-md",
+        "letterSpacing": "0px",
+        "family": "Manrope",
+        "lineHeight": "24px",
+        "weight": 600,
+        "name": "Title MD",
+        "size": "16px"
+      },
+      {
+        "weight": 600,
+        "id": "title-sm",
+        "name": "Title SM",
+        "size": "14px",
+        "letterSpacing": "0.1px",
+        "family": "Manrope",
+        "lineHeight": "20px"
+      }
+    ],
+    "surface": {
+      "light": {
+        "foreground": "#202521",
+        "outline": "#C0C9C2",
+        "surface": "#FFFFFF",
+        "background": "#F6F4EE",
+        "onSurface": "#58605B"
+      }
+    },
+    "spacing": [
+      {
+        "id": "gutter-2xs",
+        "name": "gutter-2xs",
+        "value": "4px"
+      },
+      {
+        "value": "32px",
+        "id": "gutter-lg",
+        "name": "gutter-lg"
+      },
+      {
+        "id": "gutter-md",
+        "value": "24px",
+        "name": "gutter-md"
+      },
+      {
+        "value": "16px",
+        "name": "gutter-sm",
+        "id": "gutter-sm"
+      },
+      {
+        "value": "48px",
+        "name": "gutter-xl",
+        "id": "gutter-xl"
+      },
+      {
+        "value": "8px",
+        "name": "gutter-xs",
+        "id": "gutter-xs"
+      },
+      {
+        "value": "48px",
+        "id": "page-gutter-desktop",
+        "name": "page-gutter-desktop"
+      },
+      {
+        "id": "page-gutter-mobile",
+        "value": "16px",
+        "name": "page-gutter-mobile"
+      },
+      {
+        "value": "64px",
+        "name": "section",
+        "id": "section"
+      },
+      {
+        "id": "section-lg",
+        "value": "96px",
+        "name": "section-lg"
+      }
+    ]
+  },
+  "components": [
+    {
+      "category": "Components",
+      "filePath": "components/accordion.html",
+      "variants": [
+        "Group"
+      ]
+    },
+    {
+      "category": "Feedback",
+      "filePath": "components/badge.html",
+      "variants": [
+        "Status &amp; Editorial Badges",
+        "Numeric &amp; Dot Indicators"
+      ]
+    },
+    {
+      "category": "Navigation",
+      "filePath": "components/breadcrumb.html",
+      "variants": [
+        "Standard",
+        "With Icon"
+      ]
+    },
+    {
+      "category": "Actions",
+      "filePath": "components/button.html",
+      "variants": [
+        "Primary",
+        "Secondary &amp; Tertiary",
+        "Icon &amp; With Icon"
+      ]
+    },
+    {
+      "category": "Containment",
+      "filePath": "components/card.html",
+      "variants": [
+        "Product Card (Interactive &amp; Action)",
+        "Editorial Feature Card (Elevated / Outlined)",
+        "Empty State"
+      ]
+    },
+    {
+      "category": "Feedback",
+      "filePath": "components/chip.html",
+      "variants": [
+        "Filter &amp; Action Chips",
+        "Removable Input Chips"
+      ]
+    },
+    {
+      "category": "Containment",
+      "filePath": "components/drawer.html",
+      "variants": [
+        "Right Bag Drawer &amp; Left Navigation Drawer"
+      ]
+    },
+    {
+      "category": "Forms",
+      "filePath": "components/input-field.html",
+      "variants": [
+        "Text Input &amp; States",
+        "Search &amp; With Icon"
+      ]
+    },
+    {
+      "category": "Containment",
+      "filePath": "components/modal.html",
+      "variants": [
+        "Standard &amp; Alert Dialogs"
+      ]
+    },
+    {
+      "category": "Navigation",
+      "filePath": "components/navigation.html",
+      "variants": [
+        "Storefront Top Bar"
+      ]
+    },
+    {
+      "category": "Components",
+      "filePath": "components/pagination.html",
+      "variants": [
+        "Numbered Bar"
+      ]
+    },
+    {
+      "category": "Forms",
+      "filePath": "components/select.html",
+      "variants": [
+        "Native Select",
+        "Custom Listbox"
+      ]
+    },
+    {
+      "category": "Components",
+      "filePath": "components/skeleton.html",
+      "variants": [
+        "Text &amp; Product Card Skeleton"
+      ]
+    },
+    {
+      "category": "Navigation",
+      "filePath": "components/tabs.html",
+      "variants": [
+        "Horizontal",
+        "With Icon"
+      ]
+    },
+    {
+      "category": "Feedback",
+      "filePath": "components/toast.html",
+      "variants": [
+        "Success, Default &amp; Error"
+      ]
+    },
+    {
+      "category": "Components",
+      "filePath": "components/typography.html",
+      "variants": [
+        "Display & Editorial Headlines",
+        "Interface Titles &amp; Body",
+        "Labels, SKUs &amp; Price Displays"
+      ]
+    }
+  ]
+}

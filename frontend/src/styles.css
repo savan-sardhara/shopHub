@@ -1,0 +1,59 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-display: 'Newsreader', ui-serif, Georgia, serif;
+  --font-body: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Source Code Pro', ui-monospace, monospace;
+
+  --color-canvas: #f6f4ee;
+  --color-surface: #ffffff;
+  --color-forest: #173f35;
+  --color-forest-soft: #245647;
+  --color-terracotta: #d96545;
+  --color-citrus: #dceb78;
+  --color-ink: #202521;
+  --color-muted: #68716b;
+  --color-hairline: #e7e4db;
+
+  --radius-chip: 6px;
+  --radius-control: 10px;
+  --radius-card: 12px;
+  --radius-panel: 16px;
+
+  --spacing-section: 64px;
+  --spacing-section-lg: 96px;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--color-citrus);
+    color: var(--color-ink);
+  }
+
+  .material-symbols-outlined {
+    font-variation-settings:
+      'FILL' 0,
+      'wght' 400,
+      'GRAD' 0,
+      'opsz' 24;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}

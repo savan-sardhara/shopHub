@@ -1,0 +1,105 @@
+<div class="flex min-h-dvh flex-col bg-canvas font-body text-ink">
+  <header class="sticky top-0 z-40 border-b border-hairline bg-canvas/90 backdrop-blur">
+    <div class="mx-auto flex h-20 max-w-[1440px] items-center gap-8 px-6 lg:px-10">
+      <a
+        routerLink="/"
+        class="font-display text-[28px] leading-none tracking-tight text-forest"
+        aria-label="ShopHub home"
+      >
+        ShopHub
+      </a>
+
+      <nav
+        class="hidden items-center gap-7 text-sm font-medium text-muted md:flex"
+        aria-label="Primary"
+      >
+        <a routerLink="/shop" class="transition-colors duration-150 hover:text-forest">Explore</a>
+        <a
+          routerLink="/shop"
+          [queryParams]="{ sort: 'newest' }"
+          class="transition-colors duration-150 hover:text-forest"
+          >New arrivals</a
+        >
+        <a
+          routerLink="/shop"
+          [queryParams]="{ featured: 'true' }"
+          class="transition-colors duration-150 hover:text-forest"
+          >Featured</a
+        >
+      </nav>
+
+      <div class="ml-auto flex items-center gap-1.5">
+        <a
+          routerLink="/shop"
+          class="flex h-10 w-10 items-center justify-center rounded-control text-ink transition-colors duration-150 hover:bg-surface"
+          aria-label="Search the collection"
+        >
+          <span class="material-symbols-outlined text-[22px]">search</span>
+        </a>
+        <button
+          type="button"
+          class="hidden h-10 w-10 items-center justify-center rounded-control text-ink transition-colors duration-150 hover:bg-surface sm:flex"
+          aria-label="Saved items"
+        >
+          <span class="material-symbols-outlined text-[22px]">favorite</span>
+        </button>
+        <button
+          type="button"
+          class="hidden h-10 w-10 items-center justify-center rounded-control text-ink transition-colors duration-150 hover:bg-surface sm:flex"
+          aria-label="Account"
+        >
+          <span class="material-symbols-outlined text-[22px]">person</span>
+        </button>
+        <button
+          type="button"
+          class="ml-1 flex h-10 items-center gap-2 rounded-control bg-forest px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-forest-soft"
+          aria-label="Shopping bag, 0 items"
+        >
+          <span class="material-symbols-outlined text-[20px]">shopping_bag</span>
+          <span class="tabular-nums">0</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="border-t border-hairline md:hidden" aria-label="Mobile primary">
+      <div
+        class="mx-auto flex max-w-[1440px] items-center gap-6 overflow-x-auto px-6 py-3 text-sm font-medium text-muted"
+      >
+        <a routerLink="/shop" class="whitespace-nowrap transition-colors hover:text-forest"
+          >Explore</a
+        >
+        <a
+          routerLink="/shop"
+          [queryParams]="{ sort: 'newest' }"
+          class="whitespace-nowrap transition-colors hover:text-forest"
+          >New arrivals</a
+        >
+        <a
+          routerLink="/shop"
+          [queryParams]="{ featured: 'true' }"
+          class="whitespace-nowrap transition-colors hover:text-forest"
+          >Featured</a
+        >
+      </div>
+    </nav>
+  </header>
+
+  <main class="flex-1">
+    <router-outlet />
+  </main>
+
+  <footer class="border-t border-hairline bg-surface">
+    <div
+      class="mx-auto flex max-w-[1440px] flex-col gap-4 px-6 py-10 text-sm text-muted md:flex-row md:items-center md:justify-between lg:px-10"
+    >
+      <p class="font-display text-lg text-forest">ShopHub</p>
+      <div class="flex flex-wrap gap-x-7 gap-y-2">
+        <span>Shipping</span>
+        <span>Returns</span>
+        <span>Seller support</span>
+        <span>Contact</span>
+      </div>
+      <p class="text-xs tabular-nums">&copy; {{ year }} ShopHub. Made for considered living.</p>
+    </div>
+  </footer>
+</div>

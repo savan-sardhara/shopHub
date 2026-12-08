@@ -1,0 +1,307 @@
+<section class="mx-auto max-w-[1440px] px-6 py-12 lg:px-10 lg:py-16">
+  <div
+    class="flex flex-col gap-8 border-b border-hairline pb-9 lg:flex-row lg:items-end lg:justify-between"
+  >
+    <div class="max-w-2xl">
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">
+        Catalog · {{ meta().total }} {{ meta().total === 1 ? 'object' : 'objects' }}
+      </p>
+      <h1 class="mt-4 font-display text-5xl leading-[1.03] text-forest sm:text-6xl">
+        Explore the collection
+      </h1>
+      <p class="mt-4 text-base leading-7 text-muted">
+        Furniture, ceramics, textiles and pantry staples from independent makers across India.
+      </p>
+    </div>
+
+    <form (submit)="search($event)" class="w-full max-w-md" role="search">
+      <label for="catalog-search" class="sr-only">Search the collection</label>
+      <div class="flex items-center gap-2 rounded-control border border-hairline bg-surface p-1.5">
+        <span class="material-symbols-outlined ml-2 text-[20px] text-muted">search</span>
+        <input
+          id="catalog-search"
+          name="q"
+          type="search"
+          maxlength="120"
+          [value]="filters().q ?? ''"
+          placeholder="Search teapots, rugs, lamps…"
+          class="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm text-ink outline-none placeholder:text-muted/70"
+        />
+        <button
+          type="submit"
+          class="rounded-[7px] bg-forest px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-forest-soft"
+        >
+          Search
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="mt-9 grid gap-10 lg:grid-cols-[220px_1fr] lg:gap-14">
+    <aside class="lg:sticky lg:top-28 lg:self-start">
+      <div class="flex items-center justify-between lg:block">
+        <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">Category</p>
+        <button
+          type="button"
+          class="text-xs font-semibold text-forest underline decoration-hairline underline-offset-4 lg:hidden"
+          (click)="clearFilters()"
+        >
+          Clear
+        </button>
+      </div>
+
+      <div class="mt-4 flex flex-wrap gap-2 lg:flex-col lg:items-stretch">
+        <button
+          type="button"
+          (click)="clearCategory()"
+          class="rounded-chip border px-3 py-2 text-left text-sm transition-colors"
+          [class]="
+            filters().category
+              ? 'border-hairline bg-surface text-muted hover:border-forest/30'
+              : 'border-forest bg-forest text-white'
+          "
+        >
+          All objects
+        </button>
+        @for (category of categories.value(); track category.id) {
+          <button
+            type="button"
+            (click)="setCategory(category.slug)"
+            class="rounded-chip border px-3 py-2 text-left text-sm transition-colors"
+            [class]="
+              filters().category === category.slug
+                ? 'border-forest bg-forest text-white'
+                : 'border-hairline bg-surface text-muted hover:border-forest/30 hover:text-forest'
+            "
+          >
+            <span class="flex items-center justify-between gap-3">
+              <span>{{ category.name }}</span>
+              <span class="text-[11px] tabular-nums opacity-60">{{ category.productCount }}</span>
+            </span>
+          </button>
+        }
+      </div>
+
+      <div class="mt-8 border-t border-hairline pt-6">
+        <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">Refine</p>
+        <button
+          type="button"
+          (click)="toggleFeatured()"
+          class="mt-3 flex w-full items-center justify-between rounded-chip border px-3 py-2 text-left text-sm transition-colors"
+          [class]="
+            filters().featured
+              ? 'border-forest bg-forest text-white'
+              : 'border-hairline bg-surface text-muted hover:border-forest/30 hover:text-forest'
+          "
+        >
+          Featured only
+          <span class="material-symbols-outlined text-[18px]">star</span>
+        </button>
+      </div>
+
+      <div class="mt-8 border-t border-hairline pt-6">
+        <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">Price (₹)</p>
+        <form (submit)="applyPrice($event)" class="mt-3 space-y-2">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="catalog-min-price" class="sr-only">Minimum price in rupees</label>
+              <input
+                id="catalog-min-price"
+                name="min_price"
+                type="number"
+                min="0"
+                step="50"
+                inputmode="numeric"
+                placeholder="Min"
+                [value]="filters().minPrice ?? ''"
+                class="w-full rounded-control border border-hairline bg-surface px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted/70 focus:border-forest/40"
+              />
+            </div>
+            <div>
+              <label for="catalog-max-price" class="sr-only">Maximum price in rupees</label>
+              <input
+                id="catalog-max-price"
+                name="max_price"
+                type="number"
+                min="0"
+                step="50"
+                inputmode="numeric"
+                placeholder="Max"
+                [value]="filters().maxPrice ?? ''"
+                class="w-full rounded-control border border-hairline bg-surface px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted/70 focus:border-forest/40"
+              />
+            </div>
+          </div>
+          <button
+            type="submit"
+            class="w-full rounded-control border border-hairline bg-surface px-3 py-2 text-sm font-semibold text-forest transition-colors hover:border-forest/30"
+          >
+            Apply price
+          </button>
+        </form>
+      </div>
+
+      <div class="mt-8 border-t border-hairline pt-6">
+        <label
+          for="catalog-sort"
+          class="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted"
+          >Sort</label
+        >
+        <select
+          id="catalog-sort"
+          [value]="filters().sort ?? 'featured'"
+          (change)="setSort($event)"
+          class="mt-3 w-full rounded-control border border-hairline bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-forest/40"
+        >
+          <option value="featured">Curated</option>
+          <option value="newest">Newest first</option>
+          <option value="price_asc">Price: low to high</option>
+          <option value="price_desc">Price: high to low</option>
+          <option value="name">A–Z</option>
+        </select>
+      </div>
+    </aside>
+
+    <div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <p class="mr-auto text-sm text-muted">
+          {{ meta().total }} {{ meta().total === 1 ? 'object' : 'objects' }}
+          @if (activeCategory(); as category) {
+            in <span class="font-semibold text-forest">{{ category.name }}</span>
+          }
+        </p>
+
+        @if (activeCategory(); as category) {
+          <button
+            type="button"
+            (click)="clearCategory()"
+            class="inline-flex items-center gap-1.5 rounded-chip border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-forest/30 hover:text-forest"
+          >
+            {{ category.name }}
+            <span class="material-symbols-outlined text-[16px]">close</span>
+          </button>
+        }
+
+        @if (filters().q) {
+          <button
+            type="button"
+            (click)="clearSearch()"
+            class="inline-flex items-center gap-1.5 rounded-chip border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-forest/30 hover:text-forest"
+          >
+            “{{ filters().q }}”
+            <span class="material-symbols-outlined text-[16px]">close</span>
+          </button>
+        }
+
+        @if (filters().featured) {
+          <button
+            type="button"
+            (click)="toggleFeatured()"
+            class="inline-flex items-center gap-1.5 rounded-chip border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-forest/30 hover:text-forest"
+          >
+            Featured only
+            <span class="material-symbols-outlined text-[16px]">close</span>
+          </button>
+        }
+
+        @if (filters().minPrice !== undefined || filters().maxPrice !== undefined) {
+          <button
+            type="button"
+            (click)="clearPrice()"
+            class="inline-flex items-center gap-1.5 rounded-chip border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-forest/30 hover:text-forest"
+          >
+            {{ priceLabel() }}
+            <span class="material-symbols-outlined text-[16px]">close</span>
+          </button>
+        }
+
+        @if (
+          filters().category ||
+          filters().q ||
+          filters().featured ||
+          filters().minPrice !== undefined ||
+          filters().maxPrice !== undefined
+        ) {
+          <button
+            type="button"
+            (click)="clearFilters()"
+            class="text-xs font-semibold text-forest underline decoration-hairline underline-offset-4 hover:decoration-forest"
+          >
+            Clear all
+          </button>
+        }
+      </div>
+
+      @if (hasError()) {
+        <div class="mt-8 rounded-panel border border-hairline bg-surface p-8">
+          <p class="font-display text-2xl text-forest">The collection didn’t load.</p>
+          <p class="mt-2 text-sm text-muted">
+            Check that the catalog API is running, then try again.
+          </p>
+          <button
+            type="button"
+            (click)="products.reload()"
+            class="mt-5 rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-soft"
+          >
+            Retry
+          </button>
+        </div>
+      } @else if (isLoading() && !items().length) {
+        <div class="mt-8 grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3 xl:grid-cols-4">
+          @for (index of [1, 2, 3, 4, 5, 6, 7, 8]; track index) {
+            <div>
+              <div class="aspect-[4/5] animate-pulse rounded-panel bg-surface"></div>
+              <div class="mt-4 h-4 w-2/3 animate-pulse rounded bg-surface"></div>
+              <div class="mt-2 h-5 w-5/6 animate-pulse rounded bg-surface"></div>
+            </div>
+          }
+        </div>
+      } @else if (items().length) {
+        <div class="mt-8 grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3 xl:grid-cols-4">
+          @for (product of items(); track product.id) {
+            <app-product-card [product]="product" />
+          }
+        </div>
+
+        @if (meta().totalPages > 1) {
+          <div class="mt-14 flex items-center justify-between border-t border-hairline pt-6">
+            <button
+              type="button"
+              (click)="previousPage()"
+              [disabled]="meta().page <= 1"
+              class="rounded-control border border-hairline bg-surface px-4 py-2.5 text-sm font-semibold text-forest transition-colors hover:border-forest/30 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <p class="text-xs uppercase tracking-[0.16em] text-muted tabular-nums">
+              Page {{ meta().page }} of {{ meta().totalPages }}
+            </p>
+            <button
+              type="button"
+              (click)="nextPage()"
+              [disabled]="meta().page >= meta().totalPages"
+              class="rounded-control border border-hairline bg-surface px-4 py-2.5 text-sm font-semibold text-forest transition-colors hover:border-forest/30 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        }
+      } @else {
+        <div class="mt-8 rounded-panel border border-hairline bg-surface p-10 text-center">
+          <p class="font-display text-3xl text-forest">Nothing matched that search.</p>
+          <p class="mx-auto mt-3 max-w-md text-sm leading-6 text-muted">
+            Try a broader phrase or browse another department. The collection changes as makers send
+            new work.
+          </p>
+          <button
+            type="button"
+            (click)="clearFilters()"
+            class="mt-6 rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-soft"
+          >
+            Browse everything
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+</section>

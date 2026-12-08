@@ -1,0 +1,61 @@
+@let item = product();
+
+<a
+  [routerLink]="['/product', item.slug]"
+  class="group block focus-visible:outline-none"
+  [attr.aria-label]="item.title + ' by ' + item.brand"
+>
+  <div
+    class="relative overflow-hidden rounded-panel border border-hairline bg-surface transition-colors duration-200 group-hover:border-forest/30 group-focus-visible:ring-2 group-focus-visible:ring-forest/30"
+  >
+    @if (item.primaryImageUrl) {
+      <img
+        [src]="item.primaryImageUrl"
+        [alt]="item.title"
+        loading="lazy"
+        decoding="async"
+        class="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-[1.025]"
+      />
+    } @else {
+      <div
+        class="flex aspect-[4/5] items-center justify-center bg-canvas font-display text-3xl text-forest"
+      >
+        ShopHub
+      </div>
+    }
+
+    @if (!item.inStock) {
+      <span
+        class="absolute left-3 top-3 rounded-chip bg-canvas/95 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted"
+      >
+        Out of stock
+      </span>
+    }
+
+    @if (item.discountPercent) {
+      <span
+        class="absolute right-3 top-3 rounded-chip bg-citrus px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-forest"
+      >
+        -{{ item.discountPercent }}%
+      </span>
+    }
+  </div>
+
+  <div class="mt-4">
+    <div class="flex items-center justify-between gap-3 text-[11px] uppercase tracking-[0.16em]">
+      <span class="truncate text-terracotta">{{ item.brand }}</span>
+      <span class="shrink-0 text-muted">{{ item.category.name }}</span>
+    </div>
+    <h3 class="mt-2 line-clamp-2 font-display text-[22px] leading-tight text-forest">
+      {{ item.title }}
+    </h3>
+    <div class="mt-2 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+      <span class="text-sm font-semibold tabular-nums text-ink">{{ item.pricePaise | price }}</span>
+      @if (item.compareAtPricePaise) {
+        <span class="text-xs text-muted line-through tabular-nums">{{
+          item.compareAtPricePaise | price
+        }}</span>
+      }
+    </div>
+  </div>
+</a>
