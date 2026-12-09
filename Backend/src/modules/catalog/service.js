@@ -45,9 +45,32 @@ const getProductBySlug = async (slug) => {
   };
 };
 
+const getProductForCart = async (productId, client = null) => {
+  const row = await catalogModel.findPurchasableProductById(productId, client);
+  if (!row) {
+    throw ApiError.notFound('Product is no longer available');
+  }
+  return row;
+};
+
+const reserveStock = async (productId, quantity, client) => {
+  const row = await catalogModel.decrementStock({ productId, quantity }, client);
+  if (!row) {
+    throw ApiError.conflict('One of the items is no longer available in the requested quantity');
+  }
+  return row;
+};
+
+const restoreStock = async (productId, quantity, client) => {
+  await catalogModel.incrementStock({ productId, quantity }, client);
+};
+
 module.exports = {
   listCategories,
   getCategoryBySlug,
   listProducts,
   getProductBySlug,
+  getProductForCart,
+  reserveStock,
+  restoreStock,
 };

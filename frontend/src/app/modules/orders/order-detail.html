@@ -1,0 +1,278 @@
+<section class="mx-auto max-w-[1200px] px-6 py-10 lg:px-10 lg:py-14">
+  <nav class="flex flex-wrap items-center gap-2 text-xs text-muted" aria-label="Breadcrumb">
+    <a routerLink="/account" class="transition-colors hover:text-forest">Account</a>
+    <span class="text-hairline">/</span>
+    <a routerLink="/orders" class="transition-colors hover:text-forest">Orders</a>
+    @if (order(); as current) {
+      <span class="text-hairline">/</span>
+      <span class="text-ink">{{ current.orderNumber }}</span>
+    }
+  </nav>
+
+  @if (isLoading() && !order()) {
+    <div class="mt-8 grid gap-8 lg:grid-cols-[1.3fr_0.8fr]">
+      <div class="space-y-4">
+        <div class="h-40 animate-pulse rounded-panel bg-surface"></div>
+        <div class="h-80 animate-pulse rounded-panel bg-surface"></div>
+      </div>
+      <div class="h-72 animate-pulse rounded-panel bg-surface"></div>
+    </div>
+  } @else if (hasError() || !order()) {
+    <div class="mx-auto max-w-xl py-24 text-center">
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">Not found</p>
+      <h1 class="mt-4 font-display text-5xl text-forest">We couldn’t find that order.</h1>
+      <p class="mt-4 text-sm leading-6 text-muted">
+        It may belong to another account, or the link may be out of date.
+      </p>
+      <div class="mt-8 flex flex-wrap justify-center gap-3">
+        <a
+          routerLink="/orders"
+          class="rounded-control bg-forest px-6 py-3 text-sm font-semibold text-white hover:bg-forest-soft"
+        >
+          All orders
+        </a>
+        <button
+          type="button"
+          (click)="retry()"
+          class="rounded-control border border-hairline bg-surface px-6 py-3 text-sm font-semibold text-forest hover:border-forest/30"
+        >
+          Try again
+        </button>
+      </div>
+    </div>
+  } @else if (order(); as current) {
+    @if (justPlaced()) {
+      <div
+        class="mt-6 flex items-start gap-3 rounded-panel border border-forest/20 bg-citrus/45 p-5 text-sm text-forest"
+      >
+        <span class="material-symbols-outlined text-[22px]">check_circle</span>
+        <div>
+          @if (current.paymentStatus === 'paid') {
+            <p class="font-semibold">Payment confirmed.</p>
+            <p class="mt-1 leading-6">
+              We’ve received your payment and your order is confirmed. We’ll update you when it
+              moves to dispatch.
+            </p>
+          } @else {
+            <p class="font-semibold">Your order is created.</p>
+            <p class="mt-1 leading-6">
+              Complete payment to confirm it. We’re holding your pieces while the payment window is
+              open.
+            </p>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="mt-8 flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">Order</p>
+        <h1 class="mt-3 font-display text-5xl text-forest">{{ current.orderNumber }}</h1>
+        <p class="mt-3 text-sm text-muted">
+          @if (current.status === 'pending_payment') {
+            @if (current.paymentExpiresAt) {
+              Payment due by {{ current.paymentExpiresAt | date: 'd MMMM y, h:mm a' }}
+            } @else {
+              Awaiting payment
+            }
+          } @else {
+            Placed {{ current.placedAt | date: 'd MMMM y, h:mm a' }}
+          }
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span
+          class="rounded-chip px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em]"
+          [class]="statusClass(current.status)"
+          >{{ statusLabel(current.status) }}</span
+        >
+        <span
+          class="rounded-chip px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em]"
+          [class]="paymentClass(current.paymentStatus)"
+          >{{ paymentLabel(current.paymentStatus) }}</span
+        >
+      </div>
+    </div>
+
+    <div class="mt-8 grid gap-8 lg:grid-cols-[1.3fr_0.8fr] lg:items-start">
+      <div class="space-y-6">
+        <section class="rounded-panel border border-hairline bg-surface p-6 sm:p-8">
+          <h2 class="font-display text-3xl text-forest">Pieces in this order</h2>
+          <div class="mt-5 divide-y divide-hairline">
+            @for (item of current.items; track item.id) {
+              <div class="flex gap-4 py-5 first:pt-0 last:pb-0">
+                @if (item.imageUrl) {
+                  <a
+                    [routerLink]="['/product', item.slug]"
+                    class="shrink-0 overflow-hidden rounded-card border border-hairline bg-canvas"
+                  >
+                    <img [src]="item.imageUrl" [alt]="item.title" class="h-28 w-24 object-cover" />
+                  </a>
+                } @else {
+                  <div
+                    class="flex h-28 w-24 shrink-0 items-center justify-center rounded-card border border-hairline bg-canvas font-display text-lg text-forest"
+                  >
+                    ShopHub
+                  </div>
+                }
+                <div class="min-w-0 flex-1">
+                  <p class="text-[11px] uppercase tracking-[0.14em] text-terracotta">
+                    {{ item.brand }}
+                  </p>
+                  <a
+                    [routerLink]="['/product', item.slug]"
+                    class="mt-1 block font-semibold text-ink hover:text-forest"
+                    >{{ item.title }}</a
+                  >
+                  <p class="mt-2 text-sm text-muted">
+                    {{ item.quantity }} × {{ item.unitPricePaise | price }}
+                  </p>
+                </div>
+                <p class="shrink-0 text-sm font-semibold tabular-nums text-ink">
+                  {{ item.lineTotalPaise | price }}
+                </p>
+              </div>
+            }
+          </div>
+        </section>
+
+        <section class="rounded-panel border border-hairline bg-surface p-6 sm:p-8">
+          <h2 class="font-display text-3xl text-forest">Delivery</h2>
+          @if (current.shippingAddress; as address) {
+            <div class="mt-5 rounded-control bg-canvas p-5 text-sm leading-6 text-muted">
+              <p class="font-semibold text-ink">{{ address.fullName }}</p>
+              <p class="mt-2">
+                {{ address.line1 }}{{ address.line2 ? ', ' + address.line2 : '' }}<br />
+                {{ address.city }}, {{ address.state }} {{ address.postalCode }}<br />
+                {{ address.country }} · {{ address.phone }}
+              </p>
+              @if (address.label) {
+                <p class="mt-3 text-xs uppercase tracking-[0.12em] text-terracotta">
+                  {{ address.label }}
+                </p>
+              }
+            </div>
+          } @else {
+            <p class="mt-4 text-sm text-muted">Delivery address unavailable.</p>
+          }
+        </section>
+
+        <section class="rounded-panel border border-hairline bg-surface p-6 sm:p-8">
+          <h2 class="font-display text-3xl text-forest">Order journey</h2>
+          <ol class="mt-6 space-y-5">
+            @for (event of current.statusHistory; track event.id; let last = $last) {
+              <li class="flex gap-4">
+                <div class="flex flex-col items-center">
+                  <span
+                    class="mt-1 h-2.5 w-2.5 rounded-full"
+                    [class]="last ? 'bg-forest' : 'bg-forest/35'"
+                  ></span>
+                  @if (!last) {
+                    <span class="mt-1 w-px flex-1 bg-hairline"></span>
+                  }
+                </div>
+                <div class="pb-1">
+                  <p class="text-sm font-semibold text-ink">{{ statusLabel(event.toStatus) }}</p>
+                  <p class="mt-1 text-xs text-muted">
+                    {{ event.createdAt | date: 'd MMM y, h:mm a' }}
+                  </p>
+                  @if (event.note) {
+                    <p class="mt-1 text-sm text-muted">{{ event.note }}</p>
+                  }
+                </div>
+              </li>
+            }
+          </ol>
+        </section>
+      </div>
+
+      <aside class="space-y-4 lg:sticky lg:top-28">
+        <section class="rounded-panel border border-hairline bg-surface p-6">
+          <h2 class="font-display text-3xl text-forest">Summary</h2>
+          <dl class="mt-5 space-y-3 text-sm">
+            <div class="flex items-center justify-between gap-4">
+              <dt class="text-muted">Subtotal</dt>
+              <dd class="tabular-nums text-ink">{{ current.subtotalPaise | price }}</dd>
+            </div>
+            <div class="flex items-center justify-between gap-4">
+              <dt class="text-muted">Shipping</dt>
+              <dd class="tabular-nums text-ink">
+                {{ current.shippingPaise === 0 ? 'Free' : (current.shippingPaise | price) }}
+              </dd>
+            </div>
+            <div
+              class="flex items-center justify-between gap-4 border-t border-hairline pt-4 text-base font-semibold"
+            >
+              <dt class="text-forest">Total</dt>
+              <dd class="tabular-nums text-forest">{{ current.totalPaise | price }}</dd>
+            </div>
+          </dl>
+          <p class="mt-4 text-xs leading-5 text-muted">Prices include GST.</p>
+        </section>
+
+        @if (current.paymentStatus === 'pending') {
+          <section
+            class="rounded-panel border border-hairline bg-canvas p-5 text-sm leading-6 text-muted"
+          >
+            <p class="font-semibold text-forest">Payment pending</p>
+            <p class="mt-2">
+              @if (current.status === 'pending_payment') {
+                Complete payment to confirm this order. If the payment window expires, the order is
+                cancelled and the pieces are returned to your bag.
+              } @else {
+                We’ll confirm payment details before dispatch. No card has been charged.
+              }
+            </p>
+            @if (canPay()) {
+              <button
+                type="button"
+                (click)="payNow()"
+                [disabled]="processingPayment()"
+                class="mt-4 w-full rounded-control bg-forest px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-forest-soft disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {{ processingPayment() ? 'Opening secure payment…' : 'Pay now' }}
+              </button>
+            }
+          </section>
+        }
+
+        @if (actionError()) {
+          <p
+            class="rounded-control border border-terracotta/30 bg-terracotta/10 px-3 py-2.5 text-sm text-terracotta"
+          >
+            {{ actionError() }}
+          </p>
+        }
+
+        <div class="flex flex-wrap gap-3">
+          <a
+            routerLink="/orders"
+            class="rounded-control border border-hairline bg-surface px-4 py-2.5 text-sm font-semibold text-forest hover:border-forest/30"
+            >All orders</a
+          >
+          <a
+            routerLink="/shop"
+            class="rounded-control bg-forest px-4 py-2.5 text-sm font-semibold text-white hover:bg-forest-soft"
+            >Continue shopping</a
+          >
+          @if (canCancel()) {
+            <button
+              type="button"
+              (click)="cancelOrder()"
+              [disabled]="cancelling()"
+              class="rounded-control border border-terracotta/30 bg-surface px-4 py-2.5 text-sm font-semibold text-terracotta transition-colors hover:bg-terracotta/10 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {{
+                cancelling()
+                  ? 'Cancelling…'
+                  : current.paymentStatus === 'paid'
+                    ? 'Cancel and refund'
+                    : 'Cancel order'
+              }}
+            </button>
+          }
+        </div>
+      </aside>
+    </div>
+  }
+</section>

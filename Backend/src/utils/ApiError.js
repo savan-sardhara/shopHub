@@ -31,6 +31,10 @@ class ApiError extends Error {
   static tooManyRequests(message, details) {
     return new ApiError(429, message || 'Too many requests', details);
   }
+
+  static badGateway(message, details) {
+    return new ApiError(502, message || 'Upstream service unavailable', details);
+  }
 }
 
 module.exports = ApiError;

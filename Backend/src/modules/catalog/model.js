@@ -1,5 +1,7 @@
 const { query } = require('../../config/db');
 
+const run = (client, text, params) => (client ? client.query(text, params) : query(text, params));
+
 const categoryColumns = `
   c.id,
   c.parent_id,
@@ -24,6 +26,7 @@ const productSummaryColumns = `
   p.compare_at_price_paise,
   p.currency,
   p.stock_quantity,
+  p.status AS product_status,
   p.is_featured,
   p.attributes,
   p.created_at,
@@ -174,6 +177,42 @@ const findRelatedProducts = async ({ categoryId, excludeId, limit = 4 }) => {
   return result.rows;
 };
 
+const findPurchasableProductById = async (productId, client = null) => {
+  const result = await run(
+    client,
+    `SELECT ${productSummaryColumns}
+     FROM products p
+     JOIN categories c ON c.id = p.category_id
+     WHERE p.id = $1 AND p.status = 'active' AND c.is_active = true`,
+    [productId],
+  );
+  return result.rows[0] || null;
+};
+
+const decrementStock = async ({ productId, quantity }, client) => {
+  const result = await run(
+    client,
+    `UPDATE products
+     SET stock_quantity = stock_quantity - $2, updated_at = now()
+     WHERE id = $1 AND status = 'active' AND stock_quantity >= $2
+     RETURNING id, title, stock_quantity`,
+    [productId, quantity],
+  );
+  return result.rows[0] || null;
+};
+
+const incrementStock = async ({ productId, quantity }, client) => {
+  const result = await run(
+    client,
+    `UPDATE products
+     SET stock_quantity = stock_quantity + $2, updated_at = now()
+     WHERE id = $1
+     RETURNING id, title, stock_quantity`,
+    [productId, quantity],
+  );
+  return result.rows[0] || null;
+};
+
 module.exports = {
   findCategories,
   findCategoryBySlug,
@@ -181,4 +220,7 @@ module.exports = {
   findProductBySlug,
   findProductImages,
   findRelatedProducts,
+  findPurchasableProductById,
+  decrementStock,
+  incrementStock,
 };

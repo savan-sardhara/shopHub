@@ -26,6 +26,17 @@ export const routes: Routes = [
           import('./modules/auth/auth.routes').then((module) => module.AUTH_ROUTES),
       },
       {
+        path: '',
+        loadChildren: () =>
+          import('./modules/cart/cart.routes').then((module) => module.CART_ROUTES),
+      },
+      {
+        path: 'orders',
+        canActivate: [authGuard],
+        loadChildren: () =>
+          import('./modules/orders/orders.routes').then((module) => module.ORDERS_ROUTES),
+      },
+      {
         path: 'account',
         canActivate: [authGuard],
         loadChildren: () =>

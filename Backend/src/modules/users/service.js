@@ -33,6 +33,14 @@ const listAddresses = async (userId) => {
   return rows.map(presentAddress);
 };
 
+const getAddress = async (userId, addressId, client = null) => {
+  const row = await usersModel.findAddressById(addressId, userId, client);
+  if (!row) {
+    throw ApiError.notFound('Delivery address not found');
+  }
+  return presentAddress(row);
+};
+
 const createAddress = async (userId, input) =>
   withTransaction(async (client) => {
     const count = await usersModel.countAddresses(userId, client);
@@ -99,6 +107,7 @@ module.exports = {
   getProfile,
   updateProfile,
   listAddresses,
+  getAddress,
   createAddress,
   updateAddress,
   deleteAddress,

@@ -1,0 +1,383 @@
+<section class="mx-auto max-w-[1440px] px-6 py-10 lg:px-10 lg:py-14">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">Checkout</p>
+      <h1 class="mt-3 font-display text-5xl text-forest">Where should it go?</h1>
+    </div>
+    <a
+      routerLink="/cart"
+      class="text-sm font-semibold text-forest underline decoration-hairline underline-offset-4 hover:decoration-forest"
+      >Back to bag</a
+    >
+  </div>
+
+  @if (loadingCart() && !cart()) {
+    <div class="mt-10 grid gap-8 lg:grid-cols-[1.35fr_0.85fr]">
+      <div class="h-96 animate-pulse rounded-panel bg-surface"></div>
+      <div class="h-80 animate-pulse rounded-panel bg-surface"></div>
+    </div>
+  } @else if (!cart() || cart()?.itemCount === 0) {
+    <div class="mt-12 rounded-panel border border-hairline bg-surface px-6 py-20 text-center">
+      <span class="material-symbols-outlined text-[42px] text-forest">shopping_bag</span>
+      <h2 class="mt-5 font-display text-4xl text-forest">Your bag is empty.</h2>
+      <p class="mt-3 text-sm text-muted">Add a piece before heading to checkout.</p>
+      <a
+        routerLink="/shop"
+        class="mt-7 inline-flex rounded-control bg-forest px-6 py-3 text-sm font-semibold text-white hover:bg-forest-soft"
+        >Explore the collection</a
+      >
+    </div>
+  } @else if (cart(); as bag) {
+    <div class="mt-10 grid gap-8 lg:grid-cols-[1.35fr_0.85fr] lg:items-start">
+      <div class="space-y-6">
+        <section class="rounded-panel border border-hairline bg-surface p-6 sm:p-8">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.16em] text-terracotta">
+                01 · Delivery
+              </p>
+              <h2 class="mt-2 font-display text-3xl text-forest">Delivery address</h2>
+            </div>
+            @if (!showAddressForm()) {
+              <button
+                type="button"
+                (click)="openAddressForm()"
+                class="rounded-control border border-hairline bg-canvas px-4 py-2.5 text-sm font-semibold text-forest hover:border-forest/30"
+              >
+                Add address
+              </button>
+            }
+          </div>
+
+          @if (addressLoadError()) {
+            <div
+              class="mt-5 rounded-control border border-terracotta/30 bg-terracotta/10 p-4 text-sm text-terracotta"
+            >
+              <p>{{ addressLoadError() }}</p>
+              <button
+                type="button"
+                (click)="reloadAddresses()"
+                class="mt-2 font-semibold underline"
+              >
+                Try again
+              </button>
+            </div>
+          } @else if (loadingAddresses() && !addresses().length) {
+            <div class="mt-6 grid gap-3 sm:grid-cols-2">
+              @for (index of [1, 2]; track index) {
+                <div class="h-40 animate-pulse rounded-panel bg-canvas"></div>
+              }
+            </div>
+          } @else if (addresses().length) {
+            <div
+              class="mt-6 grid gap-3 sm:grid-cols-2"
+              role="radiogroup"
+              aria-label="Delivery address"
+            >
+              @for (address of addresses(); track address.id) {
+                <button
+                  type="button"
+                  (click)="selectAddress(address.id)"
+                  class="rounded-panel border bg-canvas p-5 text-left transition-colors"
+                  [class.border-forest]="selectedAddressId() === address.id"
+                  [class.ring-1]="selectedAddressId() === address.id"
+                  [class.ring-forest]="selectedAddressId() === address.id"
+                  [class.border-hairline]="selectedAddressId() !== address.id"
+                  role="radio"
+                  [attr.aria-checked]="selectedAddressId() === address.id"
+                >
+                  <div class="flex items-start justify-between gap-3">
+                    <div>
+                      <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                        {{ address.label }}
+                      </p>
+                      <p class="mt-2 font-semibold text-ink">{{ address.fullName }}</p>
+                    </div>
+                    @if (address.isDefault) {
+                      <span
+                        class="rounded-chip bg-citrus px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-forest"
+                        >Default</span
+                      >
+                    }
+                  </div>
+                  <p class="mt-3 text-sm leading-6 text-muted">
+                    {{ address.line1 }}{{ address.line2 ? ', ' + address.line2 : '' }}<br />
+                    {{ address.city }}, {{ address.state }} {{ address.postalCode }}<br />
+                    {{ address.phone }}
+                  </p>
+                </button>
+              }
+            </div>
+          } @else {
+            <p class="mt-5 text-sm text-muted">Add a delivery address to place your order.</p>
+          }
+
+          @if (showAddressForm()) {
+            <form
+              class="mt-6 rounded-panel border border-hairline bg-canvas p-5 sm:p-6"
+              [formGroup]="addressForm"
+              (ngSubmit)="saveAddress()"
+              novalidate
+            >
+              <div class="flex items-center justify-between gap-4">
+                <h3 class="font-display text-2xl text-forest">New delivery address</h3>
+                @if (addresses().length) {
+                  <button
+                    type="button"
+                    (click)="cancelAddressForm()"
+                    class="text-sm text-muted hover:text-forest"
+                  >
+                    Cancel
+                  </button>
+                }
+              </div>
+
+              <div class="mt-5 grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label
+                    for="checkoutLabel"
+                    class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                    >Label</label
+                  >
+                  <input
+                    id="checkoutLabel"
+                    type="text"
+                    formControlName="label"
+                    class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
+                  />
+                </div>
+                <div>
+                  <label
+                    for="checkoutName"
+                    class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                    >Full name</label
+                  >
+                  <input
+                    id="checkoutName"
+                    type="text"
+                    formControlName="fullName"
+                    class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
+                  />
+                  @if (
+                    addressForm.controls.fullName.touched && addressForm.controls.fullName.invalid
+                  ) {
+                    <p class="mt-2 text-xs text-terracotta">Enter the recipient’s full name.</p>
+                  }
+                </div>
+                <div>
+                  <label
+                    for="checkoutPhone"
+                    class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                    >Phone</label
+                  >
+                  <input
+                    id="checkoutPhone"
+                    type="tel"
+                    formControlName="phone"
+                    placeholder="+91 98000 00000"
+                    class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
+                  />
+                  @if (addressForm.controls.phone.touched && addressForm.controls.phone.invalid) {
+                    <p class="mt-2 text-xs text-terracotta">Enter a contact phone number.</p>
+                  }
+                </div>
+                <div>
+                  <label
+                    for="checkoutPin"
+                    class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                    >PIN code</label
+                  >
+                  <input
+                    id="checkoutPin"
+                    type="text"
+                    inputmode="numeric"
+                    formControlName="postalCode"
+                    class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
+                  />
+                  @if (
+                    addressForm.controls.postalCode.touched &&
+                    addressForm.controls.postalCode.invalid
+                  ) {
+                    <p class="mt-2 text-xs text-terracotta">Enter a valid 6-digit PIN code.</p>
+                  }
+                </div>
+                <div class="sm:col-span-2">
+                  <label
+                    for="checkoutLine1"
+                    class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                    >Address line 1</label
+                  >
+                  <input
+                    id="checkoutLine1"
+                    type="text"
+                    formControlName="line1"
+                    class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
+                  />
+                  @if (addressForm.controls.line1.touched && addressForm.controls.line1.invalid) {
+                    <p class="mt-2 text-xs text-terracotta">Enter a street address.</p>
+                  }
+                </div>
+                <div class="sm:col-span-2">
+                  <label
+                    for="checkoutLine2"
+                    class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                    >Address line 2 <span class="font-normal normal-case">(optional)</span></label
+                  >
+                  <input
+                    id="checkoutLine2"
+                    type="text"
+                    formControlName="line2"
+                    class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
+                  />
+                </div>
+                <div>
+                  <label
+                    for="checkoutCity"
+                    class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                    >City</label
+                  >
+                  <input
+                    id="checkoutCity"
+                    type="text"
+                    formControlName="city"
+                    class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
+                  />
+                  @if (addressForm.controls.city.touched && addressForm.controls.city.invalid) {
+                    <p class="mt-2 text-xs text-terracotta">Enter a city.</p>
+                  }
+                </div>
+                <div>
+                  <label
+                    for="checkoutState"
+                    class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                    >State</label
+                  >
+                  <input
+                    id="checkoutState"
+                    type="text"
+                    formControlName="state"
+                    class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
+                  />
+                  @if (addressForm.controls.state.touched && addressForm.controls.state.invalid) {
+                    <p class="mt-2 text-xs text-terracotta">Enter a state.</p>
+                  }
+                </div>
+              </div>
+
+              @if (addressError()) {
+                <p class="mt-4 text-sm text-terracotta">{{ addressError() }}</p>
+              }
+
+              <button
+                type="submit"
+                [disabled]="savingAddress()"
+                class="mt-5 rounded-control bg-forest px-5 py-3 text-sm font-semibold text-white hover:bg-forest-soft disabled:opacity-60"
+              >
+                {{ savingAddress() ? 'Saving…' : 'Save address' }}
+              </button>
+            </form>
+          }
+        </section>
+
+        <section class="rounded-panel border border-hairline bg-surface p-6 sm:p-8">
+          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-terracotta">
+            02 · Payment
+          </p>
+          <h2 class="mt-2 font-display text-3xl text-forest">Secure payment</h2>
+          <p class="mt-3 max-w-2xl text-sm leading-6 text-muted">
+            You’ll pay securely through Razorpay after placing your order. We hold your pieces while
+            you complete payment.
+          </p>
+          <div
+            class="mt-5 flex items-start gap-3 rounded-control bg-canvas px-4 py-3 text-sm text-muted"
+          >
+            <span class="material-symbols-outlined text-[20px] text-forest">lock</span>
+            <p>
+              Payments are processed by Razorpay. ShopHub never stores your card details. Your total
+              and delivery address are locked in when you place the order.
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <aside class="rounded-panel border border-hairline bg-surface p-6 lg:sticky lg:top-28">
+        <div class="flex items-center justify-between gap-4">
+          <h2 class="font-display text-3xl text-forest">Your order</h2>
+          <a
+            routerLink="/cart"
+            class="text-xs font-semibold uppercase tracking-[0.12em] text-forest hover:underline"
+            >Edit bag</a
+          >
+        </div>
+
+        <div class="mt-5 space-y-4 border-y border-hairline py-5">
+          @for (item of bag.items; track item.id) {
+            <div class="flex gap-3">
+              @if (item.imageUrl) {
+                <img
+                  [src]="item.imageUrl"
+                  [alt]="item.title"
+                  class="h-16 w-14 rounded-card border border-hairline object-cover"
+                />
+              }
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-semibold text-ink">{{ item.title }}</p>
+                <p class="mt-1 text-xs text-muted">
+                  {{ item.quantity }} × {{ item.pricePaise | price }}
+                </p>
+              </div>
+              <p class="shrink-0 text-sm font-semibold tabular-nums text-ink">
+                {{ item.lineTotalPaise | price }}
+              </p>
+            </div>
+          }
+        </div>
+
+        <dl class="mt-5 space-y-3 text-sm">
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-muted">Subtotal</dt>
+            <dd class="tabular-nums text-ink">{{ bag.subtotalPaise | price }}</dd>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-muted">Shipping</dt>
+            <dd class="tabular-nums text-ink">
+              {{ bag.shippingPaise === 0 ? 'Free' : (bag.shippingPaise | price) }}
+            </dd>
+          </div>
+          <div
+            class="flex items-center justify-between gap-4 border-t border-hairline pt-4 text-base font-semibold"
+          >
+            <dt class="text-forest">Total</dt>
+            <dd class="tabular-nums text-forest">{{ bag.totalPaise | price }}</dd>
+          </div>
+        </dl>
+
+        @if (hasUnavailable()) {
+          <p class="mt-4 text-sm leading-6 text-terracotta">
+            Some pieces are no longer available. Adjust your bag before placing the order.
+          </p>
+        }
+        @if (orderError()) {
+          <p
+            class="mt-4 rounded-control border border-terracotta/30 bg-terracotta/10 px-3 py-2.5 text-sm text-terracotta"
+          >
+            {{ orderError() }}
+          </p>
+        }
+
+        <button
+          type="button"
+          (click)="placeOrder()"
+          [disabled]="!canPlaceOrder()"
+          class="mt-5 w-full rounded-control bg-forest px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-forest-soft disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {{ placingOrder() ? 'Opening secure payment…' : 'Pay and place order' }}
+        </button>
+
+        <p class="mt-3 text-center text-xs leading-5 text-muted">
+          By placing this order you agree to ShopHub’s shipping and returns policy.
+        </p>
+      </aside>
+    </div>
+  }
+</section>

@@ -51,14 +51,58 @@ const schema = z
     S3_UPLOAD_TTL_SECONDS: z.coerce.number().int().positive().default(600),
     S3_READ_TTL_SECONDS: z.coerce.number().int().positive().default(900),
 
-    MAIL_DRIVER: z.enum(['console']).default('console'),
+    MAIL_DRIVER: z.enum(['console', 'smtp']).default('console'),
     MAIL_FROM: z.string().trim().min(1).default('ShopHub <no-reply@shophub.local>'),
+    SMTP_HOST: optionalString,
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+    SMTP_SECURE: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+    SMTP_USER: optionalString,
+    SMTP_PASSWORD: optionalString,
     QUEUE_DRIVER: z.enum(['memory']).default('memory'),
-    PAYMENT_DRIVER: z.enum(['stub']).default('stub'),
+    PAYMENT_DRIVER: z.enum(['stub', 'razorpay']).default('stub'),
+    PAYMENT_HOLD_MINUTES: z.coerce.number().int().min(1).max(60).default(15),
+    RAZORPAY_KEY_ID: optionalString,
+    RAZORPAY_KEY_SECRET: optionalString,
+    RAZORPAY_WEBHOOK_SECRET: optionalString,
 
     SEED_PASSWORD: z.string().min(8).default('Password123!'),
   })
   .superRefine((env, ctx) => {
+    if (env.PAYMENT_DRIVER === 'razorpay') {
+      if (!env.RAZORPAY_KEY_ID) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['RAZORPAY_KEY_ID'],
+          message: 'RAZORPAY_KEY_ID is required when PAYMENT_DRIVER=razorpay',
+        });
+      }
+      if (!env.RAZORPAY_KEY_SECRET) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['RAZORPAY_KEY_SECRET'],
+          message: 'RAZORPAY_KEY_SECRET is required when PAYMENT_DRIVER=razorpay',
+        });
+      }
+      if (!env.RAZORPAY_WEBHOOK_SECRET) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['RAZORPAY_WEBHOOK_SECRET'],
+          message: 'RAZORPAY_WEBHOOK_SECRET is required when PAYMENT_DRIVER=razorpay',
+        });
+      }
+    }
+
+    if (env.MAIL_DRIVER === 'smtp' && !env.SMTP_HOST) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SMTP_HOST'],
+        message: 'SMTP_HOST is required when MAIL_DRIVER=smtp',
+      });
+    }
+
     if (env.NODE_ENV !== 'production') {
       return;
     }
@@ -147,12 +191,25 @@ const config = {
   mail: {
     driver: env.MAIL_DRIVER,
     from: env.MAIL_FROM,
+    smtp: {
+      host: env.SMTP_HOST,
+      port: env.SMTP_PORT,
+      secure: env.SMTP_SECURE,
+      user: env.SMTP_USER,
+      password: env.SMTP_PASSWORD,
+    },
   },
   queue: {
     driver: env.QUEUE_DRIVER,
   },
   payments: {
     driver: env.PAYMENT_DRIVER,
+    holdMinutes: env.PAYMENT_HOLD_MINUTES,
+    razorpay: {
+      keyId: env.RAZORPAY_KEY_ID,
+      keySecret: env.RAZORPAY_KEY_SECRET,
+      webhookSecret: env.RAZORPAY_WEBHOOK_SECRET,
+    },
   },
 };
 

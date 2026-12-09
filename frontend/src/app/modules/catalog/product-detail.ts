@@ -1,10 +1,12 @@
-import { Component, computed, effect, inject, linkedSignal, resource } from '@angular/core';
+import { Component, computed, effect, inject, linkedSignal, resource, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { firstValueFrom, map } from 'rxjs';
+import { finalize, firstValueFrom, map } from 'rxjs';
+import { apiErrorMessage } from '../../core/utils/api-error';
 import { PricePipe } from '../../shared/ui/price.pipe';
 import { ProductCard } from '../../shared/ui/product-card/product-card';
+import { CartService } from '../cart/cart.service';
 import { CatalogService } from './catalog.service';
 
 @Component({
@@ -15,6 +17,7 @@ import { CatalogService } from './catalog.service';
 })
 export class ProductDetailPage {
   private readonly catalog = inject(CatalogService);
+  private readonly cart = inject(CartService);
   private readonly route = inject(ActivatedRoute);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
@@ -62,6 +65,12 @@ export class ProductDetailPage {
     return 'In stock';
   });
 
+  protected readonly quantity = signal(1);
+  protected readonly adding = signal(false);
+  protected readonly added = signal(false);
+  protected readonly cartError = signal('');
+  protected readonly maxQuantity = computed(() => Math.min(10, this.product()?.stockQuantity ?? 0));
+
   constructor() {
     effect(() => {
       const item = this.product();
@@ -84,9 +93,49 @@ export class ProductDetailPage {
         content: item.description.slice(0, 160),
       });
     });
+
+    effect(() => {
+      const productId = this.product()?.id;
+      if (!productId) {
+        return;
+      }
+      this.quantity.set(1);
+      this.added.set(false);
+      this.cartError.set('');
+    });
   }
 
   protected selectImage(index: number): void {
     this.selectedImageIndex.set(index);
+  }
+
+  protected decreaseQuantity(): void {
+    this.added.set(false);
+    this.quantity.update((value) => Math.max(1, value - 1));
+  }
+
+  protected increaseQuantity(): void {
+    this.added.set(false);
+    this.quantity.update((value) => Math.min(this.maxQuantity(), value + 1));
+  }
+
+  protected addToBag(): void {
+    const item = this.product();
+    if (!item || !item.inStock || this.adding()) {
+      return;
+    }
+
+    this.adding.set(true);
+    this.added.set(false);
+    this.cartError.set('');
+    this.cart
+      .addItem({ productId: item.id, quantity: this.quantity() })
+      .pipe(finalize(() => this.adding.set(false)))
+      .subscribe({
+        next: () => this.added.set(true),
+        error: (error: unknown) => {
+          this.cartError.set(apiErrorMessage(error, 'We could not add this piece to your bag.'));
+        },
+      });
   }
 }

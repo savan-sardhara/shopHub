@@ -64,14 +64,18 @@
             <span class="material-symbols-outlined text-[22px]">person</span>
           }
         </a>
-        <button
-          type="button"
+        <a
+          routerLink="/cart"
           class="ml-1 flex h-10 items-center gap-2 rounded-control bg-forest px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-forest-soft"
-          aria-label="Shopping bag, 0 items"
+          [attr.aria-label]="
+            'Shopping bag, ' + cartCount() + (cartCount() === 1 ? ' item' : ' items')
+          "
         >
           <span class="material-symbols-outlined text-[20px]">shopping_bag</span>
-          <span class="tabular-nums">0</span>
-        </button>
+          <span class="min-w-4 text-center tabular-nums">{{
+            cartCount() > 99 ? '99+' : cartCount()
+          }}</span>
+        </a>
       </div>
     </div>
 

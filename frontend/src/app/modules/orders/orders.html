@@ -1,0 +1,144 @@
+<section class="mx-auto max-w-[1200px] px-6 py-10 lg:px-10 lg:py-14">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">Your account</p>
+      <h1 class="mt-3 font-display text-5xl text-forest">Orders</h1>
+      <p class="mt-3 max-w-xl text-sm leading-6 text-muted">
+        Everything you’ve placed with ShopHub, from the first confirmation to delivery.
+      </p>
+    </div>
+    <a
+      routerLink="/account"
+      class="text-sm font-semibold text-forest underline decoration-hairline underline-offset-4 hover:decoration-forest"
+      >Account overview</a
+    >
+  </div>
+
+  @if (isLoading() && !orders().length) {
+    <div class="mt-10 space-y-4">
+      @for (index of [1, 2, 3]; track index) {
+        <div class="h-36 animate-pulse rounded-panel bg-surface"></div>
+      }
+    </div>
+  } @else if (hasError()) {
+    <div class="mt-12 rounded-panel border border-hairline bg-surface p-10 text-center">
+      <p class="text-sm text-terracotta">We could not load your orders.</p>
+      <button
+        type="button"
+        (click)="retry()"
+        class="mt-5 rounded-control border border-hairline bg-canvas px-5 py-2.5 text-sm font-semibold text-forest hover:border-forest/30"
+      >
+        Try again
+      </button>
+    </div>
+  } @else if (!orders().length) {
+    <div class="mt-12 rounded-panel border border-hairline bg-surface px-6 py-20 text-center">
+      <span class="material-symbols-outlined text-[42px] text-forest">package_2</span>
+      <h2 class="mt-5 font-display text-4xl text-forest">No orders yet.</h2>
+      <p class="mx-auto mt-3 max-w-md text-sm leading-6 text-muted">
+        When you place an order, its journey will appear here.
+      </p>
+      <a
+        routerLink="/shop"
+        class="mt-7 inline-flex rounded-control bg-forest px-6 py-3 text-sm font-semibold text-white hover:bg-forest-soft"
+        >Explore the collection</a
+      >
+    </div>
+  } @else {
+    <div class="mt-10 space-y-4">
+      @for (order of orders(); track order.id) {
+        <article class="rounded-panel border border-hairline bg-surface p-5 sm:p-6">
+          <div
+            class="flex flex-wrap items-start justify-between gap-4 border-b border-hairline pb-4"
+          >
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                Order {{ order.orderNumber }}
+              </p>
+              <p class="mt-1 text-sm text-muted">
+                @if (order.status === 'pending_payment') {
+                  Created {{ order.placedAt | date: 'd MMM y' }}
+                } @else {
+                  Placed {{ order.placedAt | date: 'd MMM y' }}
+                }
+                · {{ order.itemCount }}
+                {{ order.itemCount === 1 ? 'piece' : 'pieces' }}
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span
+                class="rounded-chip px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em]"
+                [class]="statusClass(order.status)"
+                >{{ statusLabel(order.status) }}</span
+              >
+              <span
+                class="rounded-chip px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em]"
+                [class]="paymentClass(order.paymentStatus)"
+                >{{ paymentLabel(order.paymentStatus) }}</span
+              >
+            </div>
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center gap-4 sm:flex-nowrap">
+            @if (order.preview.imageUrl) {
+              <img
+                [src]="order.preview.imageUrl"
+                [alt]="order.preview.title ?? 'Order preview'"
+                class="h-24 w-20 shrink-0 rounded-card border border-hairline object-cover"
+              />
+            } @else {
+              <div
+                class="flex h-24 w-20 shrink-0 items-center justify-center rounded-card border border-hairline bg-canvas font-display text-xl text-forest"
+              >
+                ShopHub
+              </div>
+            }
+
+            <div class="min-w-0 flex-1">
+              <p class="truncate font-semibold text-ink">
+                {{ order.preview.title ?? 'Your order' }}
+              </p>
+              <p class="mt-2 text-sm text-muted">
+                Total
+                <span class="font-semibold tabular-nums text-ink">{{
+                  order.totalPaise | price
+                }}</span>
+              </p>
+            </div>
+
+            <a
+              [routerLink]="['/orders', order.id]"
+              class="rounded-control border border-hairline bg-canvas px-4 py-2.5 text-sm font-semibold text-forest hover:border-forest/30"
+            >
+              View order
+            </a>
+          </div>
+        </article>
+      }
+    </div>
+
+    @if (meta().totalPages > 1) {
+      <nav class="mt-8 flex items-center justify-between gap-4" aria-label="Order pages">
+        <button
+          type="button"
+          (click)="goToPage(meta().page - 1)"
+          [disabled]="!hasPrevious()"
+          class="rounded-control border border-hairline bg-surface px-4 py-2.5 text-sm font-semibold text-forest disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Previous
+        </button>
+        <p class="text-xs uppercase tracking-[0.12em] text-muted">
+          Page {{ meta().page }} of {{ meta().totalPages }}
+        </p>
+        <button
+          type="button"
+          (click)="goToPage(meta().page + 1)"
+          [disabled]="!hasNext()"
+          class="rounded-control border border-hairline bg-surface px-4 py-2.5 text-sm font-semibold text-forest disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Next
+        </button>
+      </nav>
+    }
+  }
+</section>

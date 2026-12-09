@@ -45,6 +45,14 @@ app.use(
     credentials: true,
   }),
 );
+app.post(
+  '/api/v1/payments/webhook',
+  express.raw({ type: 'application/json', limit: '1mb' }),
+  (req, res, next) => {
+    req.rawBody = req.body;
+    next();
+  },
+);
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(cookieParser());

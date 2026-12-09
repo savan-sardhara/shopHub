@@ -79,8 +79,18 @@ services:
       S3_BUCKET: ${S3_BUCKET:-shop-hub}
       S3_REGION: ${S3_REGION:-us-east-1}
       MAIL_DRIVER: ${MAIL_DRIVER:-console}
+      MAIL_FROM: ${MAIL_FROM:-ShopHub <no-reply@shophub.local>}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       QUEUE_DRIVER: ${QUEUE_DRIVER:-memory}
       PAYMENT_DRIVER: ${PAYMENT_DRIVER:-stub}
+      PAYMENT_HOLD_MINUTES: ${PAYMENT_HOLD_MINUTES:-15}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
       SEED_PASSWORD: ${SEED_PASSWORD:-Password123!}
       CHOKIDAR_USEPOLLING: "true"
     ports:
