@@ -9,4 +9,8 @@ export const CATALOG_ROUTES: Routes = [
     path: 'product/:slug',
     loadComponent: () => import('./product-detail').then((module) => module.ProductDetailPage),
   },
+  {
+    path: 'search',
+    loadComponent: () => import('../search/search').then((module) => module.SearchPage),
+  },
 ];

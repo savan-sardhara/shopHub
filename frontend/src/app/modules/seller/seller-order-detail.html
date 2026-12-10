@@ -1,0 +1,269 @@
+<section class="mx-auto max-w-[1120px] px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+  <a
+    routerLink="/seller/orders"
+    class="inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-forest"
+  >
+    <span class="material-symbols-outlined text-base">arrow_back</span>
+    Back to orders
+  </a>
+
+  @if (order.status() === 'loading' && !order.value()) {
+    <div class="mt-8 h-[28rem] animate-pulse rounded-panel bg-surface"></div>
+  } @else if (order.status() === 'error') {
+    <div class="mt-8 rounded-panel border border-hairline bg-surface p-8">
+      <h1 class="font-display text-4xl text-forest">We could not load this order</h1>
+      <p class="mt-3 text-sm text-muted">
+        It may belong to another seller, or the connection was interrupted.
+      </p>
+      <div class="mt-5 flex gap-3">
+        <button
+          type="button"
+          (click)="order.reload()"
+          class="rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white"
+        >
+          Retry
+        </button>
+        <a
+          routerLink="/seller/orders"
+          class="rounded-control border border-hairline px-5 py-2.5 text-sm font-semibold text-forest"
+          >Orders</a
+        >
+      </div>
+    </div>
+  } @else if (order.value(); as detail) {
+    <div class="mt-6 flex flex-wrap items-start justify-between gap-5">
+      <div>
+        <p class="font-mono text-xs font-semibold text-muted">{{ detail.orderNumber }}</p>
+        <h1 class="mt-3 font-display text-4xl text-forest sm:text-5xl">Order details</h1>
+        <p class="mt-3 text-sm text-muted">
+          Placed {{ detail.placedAt | date: 'd MMM yyyy, h:mm a' }} · {{ detail.customerName }}
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <span
+          class="rounded-chip px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em]"
+          [class]="orderStatusTone(detail.status)"
+          >{{ orderStatusLabel(detail.status) }}</span
+        >
+        <span
+          class="rounded-chip px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em]"
+          [class]="paymentStatusTone(detail.paymentStatus)"
+          >{{ paymentStatusLabel(detail.paymentStatus) }}</span
+        >
+      </div>
+    </div>
+
+    @if (message()) {
+      <p
+        class="mt-6 rounded-control border border-forest/20 bg-forest/5 px-4 py-3 text-sm text-forest"
+      >
+        {{ message() }}
+      </p>
+    }
+    @if (errorMessage()) {
+      <p
+        class="mt-6 rounded-control border border-terracotta/30 bg-terracotta/5 px-4 py-3 text-sm text-terracotta"
+      >
+        {{ errorMessage() }}
+      </p>
+    }
+
+    @if (!detail.isFullyOwned) {
+      <p
+        class="mt-6 rounded-control border border-hairline bg-surface px-4 py-3 text-sm text-muted"
+      >
+        This order also contains items from another seller. You can see and price your lines, but
+        ShopHub support coordinates order-wide fulfilment and refunds.
+      </p>
+    }
+
+    <div class="mt-8 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+      <div class="space-y-6">
+        <div class="rounded-panel border border-hairline bg-surface p-5 sm:p-7">
+          <div class="flex items-center justify-between gap-3">
+            <h2 class="font-display text-3xl text-forest">Your items</h2>
+            <p class="text-xs font-semibold uppercase tracking-[0.1em] text-muted">
+              {{ detail.sellerItemCount }} item{{ detail.sellerItemCount === 1 ? '' : 's' }}
+            </p>
+          </div>
+          <div class="mt-5 divide-y divide-hairline">
+            @for (item of detail.items; track item.id) {
+              <div class="flex gap-4 py-4 first:pt-0 last:pb-0">
+                <div class="h-16 w-16 shrink-0 overflow-hidden rounded-control bg-canvas">
+                  @if (item.imageUrl) {
+                    <img
+                      [src]="item.imageUrl"
+                      [alt]="item.title"
+                      class="h-full w-full object-cover"
+                    />
+                  }
+                </div>
+                <div class="min-w-0 flex-1">
+                  <a
+                    [routerLink]="['/product', item.slug]"
+                    class="text-sm font-semibold text-forest hover:underline"
+                    >{{ item.title }}</a
+                  >
+                  <p class="mt-1 text-xs text-muted">{{ item.brand }} · Qty {{ item.quantity }}</p>
+                </div>
+                <p class="text-sm font-semibold tabular-nums text-forest">
+                  {{ item.lineTotalPaise | price }}
+                </p>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="rounded-panel border border-hairline bg-surface p-5 sm:p-7">
+          <h2 class="font-display text-3xl text-forest">Status history</h2>
+          <div class="mt-5 space-y-4">
+            @for (event of detail.statusHistory; track event.id) {
+              <div class="flex gap-3">
+                <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-forest"></span>
+                <div>
+                  <p class="text-sm font-semibold text-forest">
+                    {{ orderStatusLabel(event.toStatus) }}
+                  </p>
+                  <p class="mt-0.5 text-xs text-muted">
+                    {{ event.createdAt | date: 'd MMM yyyy, h:mm a' }}
+                    @if (event.note) {
+                      · {{ event.note }}
+                    }
+                  </p>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <aside class="space-y-6">
+        <div class="rounded-panel border border-hairline bg-surface p-5 sm:p-7">
+          <h2 class="font-display text-2xl text-forest">Fulfilment</h2>
+          @if (detail.isFullyOwned) {
+            @if (nextAction(); as action) {
+              <p class="mt-2 text-sm leading-6 text-muted">
+                This order is ready for the next step. The customer will see the updated status.
+              </p>
+              <button
+                type="button"
+                (click)="advance()"
+                [disabled]="updating()"
+                class="mt-4 w-full rounded-control bg-forest px-5 py-3 text-sm font-semibold text-white hover:bg-forest-soft disabled:opacity-60"
+              >
+                {{ updating() ? 'Updating…' : action.label }}
+              </button>
+            } @else if (detail.status === 'delivered') {
+              <p class="mt-2 text-sm leading-6 text-muted">
+                This order is delivered. Return and refund requests are coordinated by ShopHub
+                support.
+              </p>
+            } @else if (detail.status === 'cancelled') {
+              <p class="mt-2 text-sm leading-6 text-muted">
+                This order is cancelled. Stock has been returned to your listings.
+              </p>
+            } @else if (detail.paymentStatus !== 'paid') {
+              <p class="mt-2 text-sm leading-6 text-muted">
+                Fulfilment unlocks after the payment is captured.
+              </p>
+            }
+          } @else {
+            <p class="mt-2 text-sm leading-6 text-muted">
+              Fulfilment actions are available when an order contains only your products.
+            </p>
+          }
+
+          @if (canRefund()) {
+            @if (!refundOpen()) {
+              <button
+                type="button"
+                (click)="openRefund()"
+                class="mt-3 w-full rounded-control border border-terracotta/30 px-5 py-3 text-sm font-semibold text-terracotta hover:bg-terracotta/5"
+              >
+                Cancel and refund order
+              </button>
+            } @else {
+              <div class="mt-4 rounded-control border border-terracotta/30 bg-terracotta/5 p-4">
+                <label
+                  for="refund-reason"
+                  class="text-xs font-semibold uppercase tracking-[0.12em] text-terracotta"
+                  >Refund reason</label
+                >
+                <textarea
+                  id="refund-reason"
+                  rows="3"
+                  [value]="refundReason()"
+                  (input)="refundReason.set($any($event.target).value)"
+                  placeholder="Tell the customer why this order is being cancelled"
+                  class="mt-2 w-full rounded-control border border-terracotta/20 bg-surface px-3 py-2 text-sm outline-none focus:border-terracotta"
+                ></textarea>
+                <div class="mt-3 flex gap-2">
+                  <button
+                    type="button"
+                    (click)="submitRefund()"
+                    [disabled]="refunding()"
+                    class="rounded-control bg-terracotta px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                  >
+                    {{ refunding() ? 'Refunding…' : 'Refund and cancel' }}
+                  </button>
+                  <button
+                    type="button"
+                    (click)="cancelRefund()"
+                    [disabled]="refunding()"
+                    class="rounded-control border border-hairline bg-surface px-4 py-2 text-sm font-semibold text-forest"
+                  >
+                    Keep order
+                  </button>
+                </div>
+              </div>
+            }
+          }
+        </div>
+
+        <div class="rounded-panel border border-hairline bg-surface p-5 sm:p-7">
+          <h2 class="font-display text-2xl text-forest">Payment</h2>
+          <dl class="mt-4 space-y-3 text-sm">
+            <div class="flex justify-between gap-3">
+              <dt class="text-muted">Your items</dt>
+              <dd class="font-semibold tabular-nums text-forest">
+                {{ detail.sellerSubtotalPaise | price }}
+              </dd>
+            </div>
+            <div class="flex justify-between gap-3">
+              <dt class="text-muted">Order shipping</dt>
+              <dd class="tabular-nums text-forest">{{ detail.orderShippingPaise | price }}</dd>
+            </div>
+            <div class="flex justify-between gap-3 border-t border-hairline pt-3">
+              <dt class="font-semibold text-ink">Order total</dt>
+              <dd class="font-semibold tabular-nums text-forest">
+                {{ detail.orderTotalPaise | price }}
+              </dd>
+            </div>
+          </dl>
+          <p class="mt-4 text-xs leading-5 text-muted">
+            Shipping and payment settlement are coordinated at order level by ShopHub.
+          </p>
+        </div>
+
+        <div class="rounded-panel border border-hairline bg-surface p-5 sm:p-7">
+          <h2 class="font-display text-2xl text-forest">Ship to</h2>
+          @if (detail.shippingAddress; as address) {
+            <p class="mt-3 text-sm font-semibold text-ink">{{ address.fullName }}</p>
+            <p class="mt-1 text-sm leading-6 text-muted">
+              {{ address.line1 }}<br />
+              @if (address.line2) {
+                {{ address.line2 }}<br />
+              }
+              {{ address.city }}, {{ address.state }} {{ address.postalCode }}<br />
+              {{ address.country }}
+            </p>
+            <p class="mt-3 text-sm text-forest">{{ address.phone }}</p>
+          } @else {
+            <p class="mt-3 text-sm text-muted">No shipping address recorded.</p>
+          }
+          <p class="mt-4 text-xs text-muted">{{ detail.customerEmail }}</p>
+        </div>
+      </aside>
+    </div>
+  }
+</section>

@@ -9,6 +9,14 @@ export interface SellerProfile {
   description: string | null;
   status: SellerStatus;
   rejectionReason: string | null;
+  supportEmail: string | null;
+  supportPhone: string | null;
+  orderProcessingDays: number;
+  returnWindowDays: number;
+  shippingPolicy: string | null;
+  returnPolicy: string | null;
+  notifyNewOrders: boolean;
+  notifyLowStock: boolean;
   approvedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -50,6 +58,7 @@ export interface RegisterPayload extends LoginPayload {
 
 export interface UpdateProfilePayload {
   fullName?: string;
+  email?: string;
   phone?: string | null;
 }
 
@@ -85,6 +94,19 @@ export interface AddressPayload {
 export interface SellerApplicationPayload {
   storeName: string;
   description?: string | null;
+}
+
+export interface SellerProfileUpdatePayload {
+  storeName?: string;
+  description?: string | null;
+  supportEmail?: string | null;
+  supportPhone?: string | null;
+  orderProcessingDays?: number;
+  returnWindowDays?: number;
+  shippingPolicy?: string | null;
+  returnPolicy?: string | null;
+  notifyNewOrders?: boolean;
+  notifyLowStock?: boolean;
 }
 
 export interface SellerListFilters {

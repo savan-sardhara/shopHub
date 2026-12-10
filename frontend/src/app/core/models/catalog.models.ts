@@ -45,6 +45,8 @@ export interface ProductSummary {
   stockQuantity: number;
   isFeatured: boolean;
   primaryImageUrl: string | null;
+  ratingAverage: number;
+  reviewCount: number;
   attributes: ProductAttribute[];
   createdAt: string;
 }

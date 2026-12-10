@@ -1,17 +1,19 @@
 import { Component, computed, effect, inject, linkedSignal, resource, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, firstValueFrom, map } from 'rxjs';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { WishlistService } from '../../core/wishlist/wishlist.service';
 import { PricePipe } from '../../shared/ui/price.pipe';
 import { ProductCard } from '../../shared/ui/product-card/product-card';
 import { CartService } from '../cart/cart.service';
+import { ProductReviews } from '../reviews/product-reviews';
 import { CatalogService } from './catalog.service';
 
 @Component({
   selector: 'app-product-detail',
-  imports: [RouterLink, PricePipe, ProductCard],
+  imports: [RouterLink, PricePipe, ProductCard, ProductReviews],
   templateUrl: './product-detail.html',
   styleUrl: './product-detail.css',
 })
@@ -19,8 +21,10 @@ export class ProductDetailPage {
   private readonly catalog = inject(CatalogService);
   private readonly cart = inject(CartService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
+  protected readonly wishlist = inject(WishlistService);
 
   private readonly slug = toSignal(
     this.route.paramMap.pipe(map((params) => params.get('slug') ?? '')),
@@ -67,6 +71,7 @@ export class ProductDetailPage {
 
   protected readonly quantity = signal(1);
   protected readonly adding = signal(false);
+  protected readonly buyingNow = signal(false);
   protected readonly added = signal(false);
   protected readonly cartError = signal('');
   protected readonly maxQuantity = computed(() => Math.min(10, this.product()?.stockQuantity ?? 0));
@@ -121,7 +126,7 @@ export class ProductDetailPage {
 
   protected addToBag(): void {
     const item = this.product();
-    if (!item || !item.inStock || this.adding()) {
+    if (!item || !item.inStock || this.adding() || this.buyingNow()) {
       return;
     }
 
@@ -137,5 +142,34 @@ export class ProductDetailPage {
           this.cartError.set(apiErrorMessage(error, 'We could not add this piece to your bag.'));
         },
       });
+  }
+
+  protected buyNow(): void {
+    const item = this.product();
+    if (!item || !item.inStock || this.adding() || this.buyingNow()) {
+      return;
+    }
+
+    this.buyingNow.set(true);
+    this.added.set(false);
+    this.cartError.set('');
+    this.cart
+      .addItem({ productId: item.id, quantity: this.quantity() })
+      .pipe(finalize(() => this.buyingNow.set(false)))
+      .subscribe({
+        next: () => {
+          void this.router.navigate(['/checkout'], { queryParams: { buy: item.id } });
+        },
+        error: (error: unknown) => {
+          this.cartError.set(apiErrorMessage(error, 'We could not start this purchase.'));
+        },
+      });
+  }
+
+  protected toggleWishlist(): void {
+    const item = this.product();
+    if (item) {
+      this.wishlist.toggle(item);
+    }
   }
 }

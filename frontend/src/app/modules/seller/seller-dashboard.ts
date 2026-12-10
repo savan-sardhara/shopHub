@@ -8,15 +8,20 @@ import { catchError, firstValueFrom, finalize, of, switchMap, throwError } from 
 import { AuthService } from '../../core/auth/auth.service';
 import { SellerProfile } from '../../core/models/identity.models';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { PricePipe } from '../../shared/ui/price.pipe';
+import { SellerOrdersService } from './seller-orders.service';
+import { SellerProductsService } from './seller-products.service';
 import { SellerService } from './seller.service';
 
 @Component({
   selector: 'app-seller-dashboard',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, PricePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './seller-dashboard.html',
 })
 export class SellerDashboardPage {
   private readonly seller = inject(SellerService);
+  private readonly sellerProducts = inject(SellerProductsService);
+  private readonly sellerOrders = inject(SellerOrdersService);
   private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
 
@@ -43,6 +48,14 @@ export class SellerDashboardPage {
         ),
       ),
     defaultValue: null as SellerProfile | null,
+  });
+
+  protected readonly productStats = resource({
+    loader: () => firstValueFrom(this.sellerProducts.getStats()),
+  });
+
+  protected readonly orderStats = resource({
+    loader: () => firstValueFrom(this.sellerOrders.getStats()),
   });
 
   constructor() {

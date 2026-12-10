@@ -1,4 +1,4 @@
-<section class="mx-auto max-w-[1440px] px-6 py-12 lg:px-10 lg:py-16">
+<section class="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-10 lg:px-10 lg:py-16">
   <div
     class="flex flex-col gap-8 border-b border-hairline pb-9 lg:flex-row lg:items-end lg:justify-between"
   >
@@ -6,7 +6,7 @@
       <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">
         Catalog · {{ meta().total }} {{ meta().total === 1 ? 'object' : 'objects' }}
       </p>
-      <h1 class="mt-4 font-display text-5xl leading-[1.03] text-forest sm:text-6xl">
+      <h1 class="mt-3 font-display text-4xl leading-[1.03] text-forest sm:mt-4 sm:text-6xl">
         Explore the collection
       </h1>
       <p class="mt-4 text-base leading-7 text-muted">
@@ -50,11 +50,11 @@
         </button>
       </div>
 
-      <div class="mt-4 flex flex-wrap gap-2 lg:flex-col lg:items-stretch">
+      <div class="mt-4 flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
         <button
           type="button"
           (click)="clearCategory()"
-          class="rounded-chip border px-3 py-2 text-left text-sm transition-colors"
+          class="whitespace-nowrap rounded-chip border px-3 py-2 text-left text-sm transition-colors"
           [class]="
             filters().category
               ? 'border-hairline bg-surface text-muted hover:border-forest/30'
@@ -67,7 +67,7 @@
           <button
             type="button"
             (click)="setCategory(category.slug)"
-            class="rounded-chip border px-3 py-2 text-left text-sm transition-colors"
+            class="whitespace-nowrap rounded-chip border px-3 py-2 text-left text-sm transition-colors"
             [class]="
               filters().category === category.slug
                 ? 'border-forest bg-forest text-white'

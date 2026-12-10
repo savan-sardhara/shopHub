@@ -25,6 +25,17 @@ const uniqueSlug = async (storeName, userId, client) => {
   return `${base}-${userId.slice(0, 8)}`;
 };
 
+const requireApprovedSeller = async (userId, client = null) => {
+  const seller = await sellerProfilesModel.findByUserId(userId, client);
+  if (!seller) {
+    throw ApiError.forbidden('A seller store is required');
+  }
+  if (seller.status !== 'approved') {
+    throw ApiError.forbidden('Your store must be approved before using seller tools');
+  }
+  return seller;
+};
+
 const getMyProfile = async (userId) => {
   const row = await sellerProfilesModel.findByUserId(userId);
   if (!row) {
@@ -127,6 +138,15 @@ const moderate = async (sellerId, input) =>
       client,
     );
 
+    if (!approved) {
+      await client.query(
+        `UPDATE products
+         SET status = 'archived', updated_at = now()
+         WHERE seller_id = $1 AND status <> 'archived'`,
+        [sellerId],
+      );
+    }
+
     const user = await usersModel.findUserById(existing.user_id, client);
     if (user) {
       if (approved && user.role === 'customer') {
@@ -140,4 +160,11 @@ const moderate = async (sellerId, input) =>
     return presentSellerProfile(row, { includeUser: true });
   });
 
-module.exports = { getMyProfile, apply, updateMyProfile, listProfiles, moderate };
+module.exports = {
+  requireApprovedSeller,
+  getMyProfile,
+  apply,
+  updateMyProfile,
+  listProfiles,
+  moderate,
+};

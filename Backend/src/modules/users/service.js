@@ -21,6 +21,13 @@ const getProfile = async (userId, client = null) => {
 };
 
 const updateProfile = async (userId, fields) => {
+  if (fields.email) {
+    const existing = await usersModel.findUserByEmail(fields.email);
+    if (existing && existing.id !== userId) {
+      throw ApiError.conflict('An account with this email already exists');
+    }
+  }
+
   const user = await usersModel.updateUser(userId, fields);
   if (!user) {
     throw ApiError.notFound('Account not found');

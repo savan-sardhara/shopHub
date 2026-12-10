@@ -17,7 +17,7 @@ const buildOrderNumber = (orderId) =>
 
 const isPaymentRequired = () => config.payments.driver === 'razorpay';
 
-const createOrder = async ({ user, guestToken, addressId }) => {
+const createOrder = async ({ user, guestToken, addressId, itemIds }) => {
   const paymentRequired = isPaymentRequired();
   const paymentExpiresAt = paymentRequired
     ? new Date(Date.now() + config.payments.holdMinutes * 60 * 1000)
@@ -25,7 +25,7 @@ const createOrder = async ({ user, guestToken, addressId }) => {
 
   const checkout = await withTransaction(async (client) => {
     const address = await usersService.getAddress(user.id, addressId, client);
-    const cart = await cartService.getCartForCheckout(user.id, guestToken, client);
+    const cart = await cartService.getCartForCheckout(user.id, guestToken, client, { itemIds });
     const cartItems = cart.items;
 
     const subtotalPaise = cartItems.reduce(
@@ -105,7 +105,7 @@ const createOrder = async ({ user, guestToken, addressId }) => {
       client,
     );
 
-    await cartService.clearCheckedOutCart(cart.cart.id, client);
+    await cartService.clearCheckedOutCart(cart.cart.id, client, itemIds);
 
     return {
       order,

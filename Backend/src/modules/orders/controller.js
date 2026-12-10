@@ -8,6 +8,7 @@ const createOrder = async (req, res) => {
     user: req.user,
     guestToken,
     addressId: req.validated.body.addressId,
+    itemIds: req.validated.body.itemIds,
   });
 
   if (guestToken) {

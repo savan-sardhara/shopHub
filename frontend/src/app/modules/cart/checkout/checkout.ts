@@ -1,9 +1,12 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, firstValueFrom } from 'rxjs';
+import { CartItem } from '../../../core/models/cart.models';
 import { Address } from '../../../core/models/identity.models';
+import { calculateTotals } from '../../../core/utils/pricing';
 import {
   RazorpayCheckoutDismissed,
   RazorpayCheckoutService,
@@ -26,9 +29,30 @@ export class CheckoutPage {
   private readonly razorpay = inject(RazorpayCheckoutService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly queryParams = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
 
   protected readonly cart = this.cartService.cart;
   protected readonly loadingCart = this.cartService.loading;
+  protected readonly buyProductId = computed(() => this.queryParams().get('buy'));
+  protected readonly isBuyNow = computed(() => Boolean(this.buyProductId()));
+  protected readonly selectedItems = computed<CartItem[]>(() => {
+    const bag = this.cart();
+    if (!bag) {
+      return [];
+    }
+    const productId = this.buyProductId();
+    return productId ? bag.items.filter((item) => item.productId === productId) : bag.items;
+  });
+  protected readonly selectedItemCount = computed(() =>
+    this.selectedItems().reduce((total, item) => total + item.quantity, 0),
+  );
+  protected readonly selectedSubtotal = computed(() =>
+    this.selectedItems().reduce((total, item) => total + item.lineTotalPaise, 0),
+  );
+  protected readonly selectedTotals = computed(() => calculateTotals(this.selectedSubtotal()));
   protected readonly addresses = signal<Address[]>([]);
   protected readonly loadingAddresses = signal(true);
   protected readonly addressLoadError = signal('');
@@ -38,7 +62,9 @@ export class CheckoutPage {
   protected readonly addressError = signal('');
   protected readonly placingOrder = signal(false);
   protected readonly orderError = signal('');
-  protected readonly hasUnavailable = computed(() => this.cart()?.hasUnavailable ?? false);
+  protected readonly hasUnavailable = computed(() =>
+    this.selectedItems().some((item) => !item.available),
+  );
 
   protected readonly addressForm = this.fb.nonNullable.group({
     label: ['Home', [Validators.required]],
@@ -55,7 +81,7 @@ export class CheckoutPage {
     () =>
       !this.placingOrder() &&
       !this.hasUnavailable() &&
-      (this.cart()?.itemCount ?? 0) > 0 &&
+      this.selectedItemCount() > 0 &&
       this.selectedAddressId() !== null,
   );
 
@@ -144,9 +170,11 @@ export class CheckoutPage {
     let orderId: string | null = null;
 
     try {
-      const result = await firstValueFrom(this.orders.createOrder({ addressId }));
+      const selectedItems = this.selectedItems();
+      const itemIds = this.isBuyNow() ? selectedItems.map((item) => item.id) : undefined;
+      const result = await firstValueFrom(this.orders.createOrder({ addressId, itemIds }));
       orderId = result.order.id;
-      this.cartService.markCheckedOut();
+      this.cartService.refresh();
 
       if (!result.payment) {
         await this.router.navigate(['/orders', result.order.id], {

@@ -31,16 +31,28 @@ export const routes: Routes = [
           import('./modules/cart/cart.routes').then((module) => module.CART_ROUTES),
       },
       {
-        path: 'orders',
-        canActivate: [authGuard],
-        loadChildren: () =>
-          import('./modules/orders/orders.routes').then((module) => module.ORDERS_ROUTES),
-      },
-      {
-        path: 'account',
-        canActivate: [authGuard],
-        loadChildren: () =>
-          import('./modules/account/account.routes').then((module) => module.ACCOUNT_ROUTES),
+        path: '',
+        loadComponent: () =>
+          import('./layouts/account-layout/account-layout').then((module) => module.AccountLayout),
+        children: [
+          {
+            path: 'account',
+            canActivate: [authGuard],
+            loadChildren: () =>
+              import('./modules/account/account.routes').then((module) => module.ACCOUNT_ROUTES),
+          },
+          {
+            path: 'orders',
+            canActivate: [authGuard],
+            loadChildren: () =>
+              import('./modules/orders/orders.routes').then((module) => module.ORDERS_ROUTES),
+          },
+          {
+            path: 'wishlist',
+            loadComponent: () =>
+              import('./modules/wishlist/wishlist').then((module) => module.WishlistPage),
+          },
+        ],
       },
       {
         path: 'seller/apply',

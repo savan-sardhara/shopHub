@@ -1,0 +1,74 @@
+<div class="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-10 lg:px-10 lg:py-14">
+  @if (user()) {
+    <div class="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
+      <aside class="lg:sticky lg:top-28 lg:self-start">
+        <nav
+          class="flex gap-1 overflow-x-auto rounded-panel border border-hairline bg-surface p-2 lg:flex-col"
+          aria-label="Account sections"
+        >
+          <a
+            routerLink="/account"
+            class="whitespace-nowrap rounded-control px-3 py-2 text-sm font-semibold text-muted transition-colors hover:text-forest"
+            [class.bg-forest]="activeSection() === 'overview'"
+            [class.text-white]="activeSection() === 'overview'"
+            [attr.aria-current]="activeSection() === 'overview' ? 'page' : null"
+            >Overview</a
+          >
+          <a
+            routerLink="/orders"
+            class="whitespace-nowrap rounded-control px-3 py-2 text-sm font-semibold text-muted transition-colors hover:text-forest"
+            [class.bg-forest]="activeSection() === 'orders'"
+            [class.text-white]="activeSection() === 'orders'"
+            [attr.aria-current]="activeSection() === 'orders' ? 'page' : null"
+            >Orders</a
+          >
+          <a
+            routerLink="/wishlist"
+            class="whitespace-nowrap rounded-control px-3 py-2 text-sm font-semibold text-muted transition-colors hover:text-forest"
+            [class.bg-forest]="activeSection() === 'saved'"
+            [class.text-white]="activeSection() === 'saved'"
+            [attr.aria-current]="activeSection() === 'saved' ? 'page' : null"
+            >Saved items</a
+          >
+          <a
+            routerLink="/account"
+            fragment="addresses"
+            class="whitespace-nowrap rounded-control px-3 py-2 text-sm font-semibold text-muted transition-colors hover:text-forest"
+            [class.bg-forest]="activeSection() === 'addresses'"
+            [class.text-white]="activeSection() === 'addresses'"
+            [attr.aria-current]="activeSection() === 'addresses' ? 'page' : null"
+            >Addresses</a
+          >
+          <a
+            routerLink="/account"
+            fragment="profile"
+            class="whitespace-nowrap rounded-control px-3 py-2 text-sm font-semibold text-muted transition-colors hover:text-forest"
+            [class.bg-forest]="activeSection() === 'profile'"
+            [class.text-white]="activeSection() === 'profile'"
+            [attr.aria-current]="activeSection() === 'profile' ? 'page' : null"
+            >Profile</a
+          >
+          @if (user()?.role === 'admin') {
+            <a
+              routerLink="/admin"
+              class="whitespace-nowrap rounded-control px-3 py-2 text-sm font-semibold text-terracotta transition-colors hover:text-forest"
+              >Admin console</a
+            >
+          } @else if (user()?.role === 'seller') {
+            <a
+              routerLink="/seller"
+              class="whitespace-nowrap rounded-control px-3 py-2 text-sm font-semibold text-terracotta transition-colors hover:text-forest"
+              >Seller centre</a
+            >
+          }
+        </nav>
+      </aside>
+
+      <div class="min-w-0">
+        <router-outlet />
+      </div>
+    </div>
+  } @else {
+    <router-outlet />
+  }
+</div>

@@ -208,15 +208,28 @@ const clearCart = async ({ userId, guestToken }) =>
     return { ...resolved, cart: emptyCart() };
   });
 
-const getCartForCheckout = async (userId, guestToken, client) => {
+const getCartForCheckout = async (userId, guestToken, client, { itemIds } = {}) => {
   const resolved = await resolveCart({ userId, guestToken, create: false, lock: true }, client);
   if (!resolved.cart) {
     throw ApiError.badRequest('Your bag is empty');
   }
 
-  const items = await cartModel.findCartItems(resolved.cart.id, client);
-  if (items.length === 0) {
+  const allItems = await cartModel.findCartItems(resolved.cart.id, client);
+  if (allItems.length === 0) {
     throw ApiError.badRequest('Your bag is empty');
+  }
+
+  let items = allItems;
+  if (Array.isArray(itemIds)) {
+    const selectedIds = [...new Set(itemIds)];
+    if (selectedIds.length === 0) {
+      throw ApiError.badRequest('Select at least one piece to check out');
+    }
+
+    items = allItems.filter((item) => selectedIds.includes(item.id));
+    if (items.length !== selectedIds.length) {
+      throw ApiError.badRequest('Some selected pieces are no longer in your bag');
+    }
   }
 
   const unavailable = items.find(
@@ -234,7 +247,11 @@ const getCartForCheckout = async (userId, guestToken, client) => {
   return { ...resolved, items };
 };
 
-const clearCheckedOutCart = async (cartId, client) => {
+const clearCheckedOutCart = async (cartId, client, itemIds) => {
+  if (Array.isArray(itemIds) && itemIds.length > 0) {
+    await cartModel.deleteCartItems(cartId, [...new Set(itemIds)], client);
+    return;
+  }
   await cartModel.clearCartItems(cartId, client);
 };
 

@@ -10,15 +10,27 @@ const applyBody = z.object({
     .optional(),
 });
 
+const nullableText = (max) =>
+  z.preprocess(
+    (value) => (value === '' ? null : value),
+    z.string().trim().max(max).nullable().optional(),
+  );
+
 const updateProfileBody = z
   .object({
     storeName: z.string().trim().min(3).max(160).optional(),
-    description: z
-      .preprocess(
-        (value) => (value === '' ? null : value),
-        z.string().trim().max(2000).nullable().optional(),
-      )
-      .optional(),
+    description: nullableText(2000),
+    supportEmail: z.preprocess(
+      (value) => (value === '' ? null : value),
+      z.string().trim().toLowerCase().max(254).email().nullable().optional(),
+    ),
+    supportPhone: nullableText(20),
+    orderProcessingDays: z.coerce.number().int().min(1).max(14).optional(),
+    returnWindowDays: z.coerce.number().int().min(0).max(60).optional(),
+    shippingPolicy: nullableText(3000),
+    returnPolicy: nullableText(3000),
+    notifyNewOrders: z.boolean().optional(),
+    notifyLowStock: z.boolean().optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {
     message: 'At least one field is required',

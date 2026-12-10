@@ -40,6 +40,7 @@ const loginBody = z.object({
 const updateProfileBody = z
   .object({
     fullName: z.string().trim().min(2).max(160).optional(),
+    email: email.optional(),
     phone: z.union([phone, z.null()]).optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {

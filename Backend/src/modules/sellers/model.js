@@ -8,6 +8,14 @@ const profileColumns = `
   sp.description,
   sp.status,
   sp.rejection_reason,
+  sp.support_email,
+  sp.support_phone,
+  sp.order_processing_days,
+  sp.return_window_days,
+  sp.shipping_policy,
+  sp.return_policy,
+  sp.notify_new_orders,
+  sp.notify_low_stock,
   sp.approved_at,
   sp.created_at,
   sp.updated_at,
@@ -66,7 +74,18 @@ const createProfile = async (data, client = null) => {
 };
 
 const updateProfile = async (userId, fields, client = null) => {
-  const columnMap = { storeName: 'store_name', description: 'description' };
+  const columnMap = {
+    storeName: 'store_name',
+    description: 'description',
+    supportEmail: 'support_email',
+    supportPhone: 'support_phone',
+    orderProcessingDays: 'order_processing_days',
+    returnWindowDays: 'return_window_days',
+    shippingPolicy: 'shipping_policy',
+    returnPolicy: 'return_policy',
+    notifyNewOrders: 'notify_new_orders',
+    notifyLowStock: 'notify_low_stock',
+  };
   const entries = Object.entries(fields).filter(
     ([key, value]) => columnMap[key] && value !== undefined,
   );

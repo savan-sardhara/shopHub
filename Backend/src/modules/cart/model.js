@@ -198,6 +198,15 @@ const deleteCartItem = async (cartId, itemId, client = null) => {
   return result.rows[0] || null;
 };
 
+const deleteCartItems = async (cartId, itemIds, client = null) => {
+  const result = await run(
+    client,
+    'DELETE FROM cart_items WHERE cart_id = $1 AND id = ANY($2::uuid[]) RETURNING id',
+    [cartId, itemIds],
+  );
+  return result.rows;
+};
+
 const clearCartItems = async (cartId, client = null) => {
   await run(client, 'DELETE FROM cart_items WHERE cart_id = $1', [cartId]);
 };
@@ -218,5 +227,6 @@ module.exports = {
   addCartItemQuantity,
   updateCartItemQuantity,
   deleteCartItem,
+  deleteCartItems,
   clearCartItems,
 };

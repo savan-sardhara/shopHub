@@ -1,0 +1,271 @@
+<section class="mx-auto max-w-[1120px] px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+  <div class="flex flex-wrap items-end justify-between gap-5">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">Manage</p>
+      <h1 class="mt-3 font-display text-4xl text-forest sm:text-5xl">Store settings</h1>
+      <p class="mt-3 max-w-2xl text-sm leading-6 text-muted">
+        Your public store identity, customer care details, fulfilment promises and notification
+        preferences.
+      </p>
+    </div>
+    <a
+      routerLink="/shop"
+      class="rounded-control border border-hairline bg-surface px-4 py-2.5 text-sm font-semibold text-forest hover:border-forest/30"
+      >View shop</a
+    >
+  </div>
+
+  @if (profile.status() === 'loading' && !profile.value()) {
+    <div class="mt-8 h-[34rem] animate-pulse rounded-panel bg-surface"></div>
+  } @else if (profile.status() === 'error') {
+    <div class="mt-8 rounded-panel border border-hairline bg-surface p-8">
+      <h2 class="font-display text-3xl text-forest">Settings could not be loaded</h2>
+      <p class="mt-2 text-sm text-muted">Check your connection and try again.</p>
+      <button
+        type="button"
+        (click)="profile.reload()"
+        class="mt-5 rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white"
+      >
+        Retry
+      </button>
+    </div>
+  } @else if (profile.value(); as seller) {
+    <div class="mt-8 grid gap-6 lg:grid-cols-[1fr_300px]">
+      <form class="space-y-6" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="rounded-panel border border-hairline bg-surface p-6 sm:p-8">
+          <h2 class="font-display text-3xl text-forest">Store identity</h2>
+          <p class="mt-2 text-sm text-muted">This is how shoppers recognise your store.</p>
+
+          <div class="mt-6 space-y-5">
+            <div>
+              <label
+                for="storeName"
+                class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                >Store name</label
+              >
+              <input
+                id="storeName"
+                type="text"
+                formControlName="storeName"
+                class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm outline-none focus:border-forest"
+              />
+              @if (form.controls.storeName.touched && form.controls.storeName.invalid) {
+                <p class="mt-2 text-xs text-terracotta">
+                  Use a store name between 3 and 160 characters.
+                </p>
+              }
+            </div>
+            <div>
+              <label
+                for="description"
+                class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                >About your store</label
+              >
+              <textarea
+                id="description"
+                rows="5"
+                formControlName="description"
+                class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm outline-none focus:border-forest"
+              ></textarea>
+              <p class="mt-2 text-xs text-muted">
+                {{ form.controls.description.value.length }} / 2000
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-panel border border-hairline bg-surface p-6 sm:p-8">
+          <h2 class="font-display text-3xl text-forest">Customer care</h2>
+          <p class="mt-2 text-sm text-muted">
+            Shown to shoppers when they need help with an order. Leave blank to use your account
+            email.
+          </p>
+
+          <div class="mt-6 grid gap-5 sm:grid-cols-2">
+            <div>
+              <label
+                for="supportEmail"
+                class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                >Support email</label
+              >
+              <input
+                id="supportEmail"
+                type="email"
+                formControlName="supportEmail"
+                placeholder="help@yourstore.in"
+                class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm outline-none focus:border-forest"
+              />
+              @if (form.controls.supportEmail.touched && form.controls.supportEmail.invalid) {
+                <p class="mt-2 text-xs text-terracotta">Enter a valid email address.</p>
+              }
+            </div>
+            <div>
+              <label
+                for="supportPhone"
+                class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                >Support phone</label
+              >
+              <input
+                id="supportPhone"
+                type="tel"
+                formControlName="supportPhone"
+                placeholder="+91 98765 43210"
+                class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm outline-none focus:border-forest"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-panel border border-hairline bg-surface p-6 sm:p-8">
+          <h2 class="font-display text-3xl text-forest">Fulfilment & returns</h2>
+          <p class="mt-2 text-sm text-muted">
+            Set clear expectations before a shopper completes checkout.
+          </p>
+
+          <div class="mt-6 grid gap-5 sm:grid-cols-2">
+            <div>
+              <label
+                for="orderProcessingDays"
+                class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                >Processing time (days)</label
+              >
+              <input
+                id="orderProcessingDays"
+                type="number"
+                min="1"
+                max="14"
+                formControlName="orderProcessingDays"
+                class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm outline-none focus:border-forest"
+              />
+            </div>
+            <div>
+              <label
+                for="returnWindowDays"
+                class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                >Return window (days)</label
+              >
+              <input
+                id="returnWindowDays"
+                type="number"
+                min="0"
+                max="60"
+                formControlName="returnWindowDays"
+                class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm outline-none focus:border-forest"
+              />
+              <p class="mt-2 text-xs text-muted">Use 0 for no returns.</p>
+            </div>
+          </div>
+
+          <div class="mt-5 space-y-5">
+            <div>
+              <label
+                for="shippingPolicy"
+                class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                >Shipping policy</label
+              >
+              <textarea
+                id="shippingPolicy"
+                rows="4"
+                formControlName="shippingPolicy"
+                placeholder="Dispatch times, courier partners and delivery expectations."
+                class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm outline-none focus:border-forest"
+              ></textarea>
+            </div>
+            <div>
+              <label
+                for="returnPolicy"
+                class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                >Return policy</label
+              >
+              <textarea
+                id="returnPolicy"
+                rows="4"
+                formControlName="returnPolicy"
+                placeholder="What can be returned, condition requirements and refund timing."
+                class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm outline-none focus:border-forest"
+              ></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-panel border border-hairline bg-surface p-6 sm:p-8">
+          <h2 class="font-display text-3xl text-forest">Notifications</h2>
+          <div class="mt-5 space-y-3">
+            <label
+              class="flex cursor-pointer items-start gap-3 rounded-control border border-hairline p-4"
+            >
+              <input
+                type="checkbox"
+                formControlName="notifyNewOrders"
+                class="mt-0.5 accent-forest"
+              />
+              <span>
+                <span class="block text-sm font-semibold text-forest">New order alerts</span>
+                <span class="mt-0.5 block text-xs text-muted"
+                  >Email me when an order needs fulfilment.</span
+                >
+              </span>
+            </label>
+            <label
+              class="flex cursor-pointer items-start gap-3 rounded-control border border-hairline p-4"
+            >
+              <input
+                type="checkbox"
+                formControlName="notifyLowStock"
+                class="mt-0.5 accent-forest"
+              />
+              <span>
+                <span class="block text-sm font-semibold text-forest">Low stock alerts</span>
+                <span class="mt-0.5 block text-xs text-muted">
+                  Email me when a live listing falls to five units or fewer.
+                </span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4">
+          <button
+            type="submit"
+            [disabled]="saving()"
+            class="rounded-control bg-forest px-6 py-3 text-sm font-semibold text-white hover:bg-forest-soft disabled:opacity-60"
+          >
+            {{ saving() ? 'Saving…' : 'Save settings' }}
+          </button>
+          @if (message()) {
+            <p class="text-sm text-forest">{{ message() }}</p>
+          }
+          @if (errorMessage()) {
+            <p class="text-sm text-terracotta">{{ errorMessage() }}</p>
+          }
+        </div>
+      </form>
+
+      <aside class="space-y-6">
+        <div class="rounded-panel bg-forest p-6 text-canvas">
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-citrus">Store status</p>
+          <p class="mt-3 font-display text-3xl capitalize">{{ seller.status }}</p>
+          <p class="mt-2 font-mono text-xs text-canvas/55">{{ seller.storeSlug }}</p>
+          @if (seller.approvedAt) {
+            <p class="mt-4 text-sm text-canvas/60">
+              Approved {{ seller.approvedAt | date: 'mediumDate' }}
+            </p>
+          }
+        </div>
+
+        <div class="rounded-panel border border-hairline bg-surface p-6">
+          <h2 class="font-display text-2xl text-forest">What shoppers see</h2>
+          <p class="mt-2 text-sm leading-6 text-muted">
+            Your store name and description identify your products. Support details and policies are
+            ready for the storefront seller page as it rolls out.
+          </p>
+          <a
+            routerLink="/shop"
+            class="mt-4 inline-flex rounded-control border border-hairline px-4 py-2 text-sm font-semibold text-forest hover:border-forest/30"
+            >Browse shop</a
+          >
+        </div>
+      </aside>
+    </div>
+  }
+</section>

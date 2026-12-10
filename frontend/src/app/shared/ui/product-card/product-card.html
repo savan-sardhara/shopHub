@@ -1,28 +1,30 @@
 @let item = product();
 
-<a
-  [routerLink]="['/product', item.slug]"
-  class="group block focus-visible:outline-none"
-  [attr.aria-label]="item.title + ' by ' + item.brand"
->
+<article class="group relative">
   <div
-    class="relative overflow-hidden rounded-panel border border-hairline bg-surface transition-colors duration-200 group-hover:border-forest/30 group-focus-visible:ring-2 group-focus-visible:ring-forest/30"
+    class="relative overflow-hidden rounded-panel border border-hairline bg-surface transition-colors duration-200 group-hover:border-forest/30"
   >
-    @if (item.primaryImageUrl) {
-      <img
-        [src]="item.primaryImageUrl"
-        [alt]="item.title"
-        loading="lazy"
-        decoding="async"
-        class="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-[1.025]"
-      />
-    } @else {
-      <div
-        class="flex aspect-[4/5] items-center justify-center bg-canvas font-display text-3xl text-forest"
-      >
-        ShopHub
-      </div>
-    }
+    <a
+      [routerLink]="['/product', item.slug]"
+      class="block focus-visible:outline-none"
+      [attr.aria-label]="item.title + ' by ' + item.brand"
+    >
+      @if (item.primaryImageUrl) {
+        <img
+          [src]="item.primaryImageUrl"
+          [alt]="item.title"
+          loading="lazy"
+          decoding="async"
+          class="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-[1.025]"
+        />
+      } @else {
+        <div
+          class="flex aspect-[4/5] items-center justify-center bg-canvas font-display text-3xl text-forest"
+        >
+          ShopHub
+        </div>
+      }
+    </a>
 
     @if (!item.inStock) {
       <span
@@ -34,14 +36,52 @@
 
     @if (item.discountPercent) {
       <span
-        class="absolute right-3 top-3 rounded-chip bg-citrus px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-forest"
+        class="absolute bottom-16 left-3 rounded-chip bg-citrus px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-forest"
       >
         -{{ item.discountPercent }}%
       </span>
     }
+
+    <button
+      type="button"
+      (click)="toggleWishlist($event)"
+      class="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-canvas/95 text-forest shadow-sm backdrop-blur transition-colors hover:bg-surface"
+      [attr.aria-label]="wishlist.has(item.id) ? 'Remove from saved' : 'Save this piece'"
+      [attr.aria-pressed]="wishlist.has(item.id)"
+    >
+      <span
+        class="material-symbols-outlined text-[20px]"
+        [class.heart-filled]="wishlist.has(item.id)"
+        [class.text-terracotta]="wishlist.has(item.id)"
+        >favorite</span
+      >
+    </button>
+
+    <button
+      type="button"
+      (click)="addToBag($event)"
+      [disabled]="!item.inStock || adding()"
+      class="absolute inset-x-3 bottom-3 rounded-control bg-canvas/95 px-3 py-2.5 text-xs font-semibold text-forest shadow-sm backdrop-blur transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-70"
+    >
+      @if (adding()) {
+        Adding…
+      } @else if (!item.inStock) {
+        Out of stock
+      } @else if (added()) {
+        Added to bag
+      } @else if (addError()) {
+        {{ addError() }}
+      } @else {
+        Add to bag
+      }
+    </button>
   </div>
 
-  <div class="mt-4">
+  <a
+    [routerLink]="['/product', item.slug]"
+    class="mt-4 block focus-visible:outline-none"
+    [attr.aria-label]="item.title + ' by ' + item.brand"
+  >
     <div class="flex items-center justify-between gap-3 text-[11px] uppercase tracking-[0.16em]">
       <span class="truncate text-terracotta">{{ item.brand }}</span>
       <span class="shrink-0 text-muted">{{ item.category.name }}</span>
@@ -49,6 +89,20 @@
     <h3 class="mt-2 line-clamp-2 font-display text-[22px] leading-tight text-forest">
       {{ item.title }}
     </h3>
+    @if (item.reviewCount) {
+      <div class="mt-1.5 flex items-center gap-1.5 text-[11px] text-muted">
+        <span class="flex text-citrus" aria-hidden="true">
+          @for (star of [1, 2, 3, 4, 5]; track star) {
+            <span
+              class="material-symbols-outlined text-[14px]"
+              [class.text-muted]="star > item.ratingAverage"
+              >star</span
+            >
+          }
+        </span>
+        <span>{{ item.ratingAverage.toFixed(1) }} ({{ item.reviewCount }})</span>
+      </div>
+    }
     <div class="mt-2 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
       <span class="text-sm font-semibold tabular-nums text-ink">{{ item.pricePaise | price }}</span>
       @if (item.compareAtPricePaise) {
@@ -57,5 +111,5 @@
         }}</span>
       }
     </div>
-  </div>
-</a>
+  </a>
+</article>

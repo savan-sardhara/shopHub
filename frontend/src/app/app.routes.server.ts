@@ -30,6 +30,10 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Client,
   },
   {
+    path: 'wishlist',
+    renderMode: RenderMode.Client,
+  },
+  {
     path: 'seller',
     renderMode: RenderMode.Client,
   },

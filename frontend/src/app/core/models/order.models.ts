@@ -65,6 +65,7 @@ export interface OrderDetail extends OrderSummary {
 
 export interface CreateOrderPayload {
   addressId: string;
+  itemIds?: string[];
 }
 
 export interface OrderListFilters {

@@ -6,10 +6,15 @@ const { presentUser, presentAddress } = require('../src/modules/users/presenter'
 const { presentSellerProfile } = require('../src/modules/sellers/presenter');
 const {
   registerBody,
+  updateProfileBody,
   createAddressBody,
   updateAddressBody,
 } = require('../src/modules/auth/validation');
-const { moderateBody, listQuery } = require('../src/modules/sellers/validation');
+const {
+  moderateBody,
+  listQuery,
+  updateProfileBody: updateSellerProfileBody,
+} = require('../src/modules/sellers/validation');
 
 const accessTokenFor = (role = 'customer') =>
   signAccessToken({ sub: 'user-123', role, email: 'user@example.com' });
@@ -35,6 +40,13 @@ describe('identity validation', () => {
     });
     expect(result.success).toBe(false);
     expect(result.error.issues[0].path).toEqual(['password']);
+  });
+
+  it('normalizes email in profile updates', () => {
+    const parsed = updateProfileBody.parse({ email: '  ASHA@Example.COM ' });
+    expect(parsed.email).toBe('asha@example.com');
+    expect(updateProfileBody.safeParse({ email: 'not-an-email' }).success).toBe(false);
+    expect(updateProfileBody.safeParse({}).success).toBe(false);
   });
 
   it('validates Indian PIN codes', () => {
@@ -141,6 +153,41 @@ describe('identity presenters', () => {
     expect(profile.storeSlug).toBe('mitti-and-loom');
     expect(profile.user.email).toBe('seller@example.com');
     expect(profile.approvedAt).toBe('2026-01-01T00:00:00.000Z');
+  });
+
+  it('maps seller settings with safe defaults', () => {
+    const profile = presentSellerProfile({
+      id: 'seller-1',
+      store_name: 'Mitti & Loom',
+      store_slug: 'mitti-and-loom',
+      status: 'approved',
+      created_at: new Date('2026-01-01T00:00:00.000Z'),
+      updated_at: new Date('2026-01-01T00:00:00.000Z'),
+    });
+
+    expect(profile.supportEmail).toBeNull();
+    expect(profile.orderProcessingDays).toBe(2);
+    expect(profile.returnWindowDays).toBe(7);
+    expect(profile.notifyNewOrders).toBe(true);
+    expect(profile.notifyLowStock).toBe(true);
+  });
+
+  it('normalizes seller settings updates', () => {
+    const parsed = updateSellerProfileBody.parse({
+      supportEmail: '  HELP@Example.COM ',
+      orderProcessingDays: '3',
+      returnWindowDays: '0',
+      notifyLowStock: false,
+    });
+
+    expect(parsed.supportEmail).toBe('help@example.com');
+    expect(parsed.orderProcessingDays).toBe(3);
+    expect(parsed.returnWindowDays).toBe(0);
+    expect(parsed.notifyLowStock).toBe(false);
+    expect(
+      updateSellerProfileBody.safeParse({ orderProcessingDays: 21 }).success,
+    ).toBe(false);
+    expect(updateSellerProfileBody.parse({ shippingPolicy: '' }).shippingPolicy).toBeNull();
   });
 });
 

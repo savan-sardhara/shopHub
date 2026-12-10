@@ -1,0 +1,113 @@
+@if (dialog(); as state) {
+  @if (options(); as config) {
+    <div
+      class="fixed inset-0 z-[80] flex items-end justify-center bg-ink/45 p-4 backdrop-blur-[2px] sm:items-center"
+      (keydown)="onKeydown($event)"
+    >
+      <button
+        type="button"
+        class="absolute inset-0 cursor-default"
+        aria-label="Close dialog"
+        (click)="cancel()"
+      ></button>
+
+      <div
+        #panel
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confirm-dialog-title"
+        [attr.aria-describedby]="config.message ? 'confirm-dialog-message' : null"
+        class="relative w-full max-w-lg overflow-hidden rounded-panel border border-hairline bg-surface shadow-2xl"
+      >
+        <div class="border-b border-hairline px-6 py-5">
+          <p
+            class="text-[11px] font-semibold uppercase tracking-[0.16em]"
+            [class]="config.tone === 'danger' ? 'text-terracotta' : 'text-muted'"
+          >
+            {{ state.kind === 'reason' ? 'Add a note' : 'Please confirm' }}
+          </p>
+          <h2 id="confirm-dialog-title" class="mt-2 font-display text-3xl text-forest">
+            {{ config.title }}
+          </h2>
+          @if (config.message) {
+            <p id="confirm-dialog-message" class="mt-2 text-sm leading-6 text-muted">
+              {{ config.message }}
+            </p>
+          }
+        </div>
+
+        @if (state.kind === 'reason') {
+          @if (reasonDialog(); as reasonConfig) {
+            <div class="space-y-4 px-6 py-5">
+              @if (reasonConfig.reasonOptions?.length) {
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+                    Quick reasons
+                  </p>
+                  <div class="mt-2 flex flex-wrap gap-2">
+                    @for (option of reasonConfig.reasonOptions; track option) {
+                      <button
+                        type="button"
+                        (click)="selectReason(option)"
+                        class="rounded-chip border px-3 py-1.5 text-xs font-semibold transition-colors"
+                        [class]="
+                          reason() === option
+                            ? 'border-forest bg-forest text-white'
+                            : 'border-hairline bg-canvas text-forest hover:border-forest/30'
+                        "
+                      >
+                        {{ option }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+
+              <label class="block">
+                <span class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+                  {{ reasonConfig.reasonLabel || 'Reason' }}
+                </span>
+                <textarea
+                  rows="4"
+                  [value]="reason()"
+                  (input)="reason.set($any($event.target).value); errorMessage.set('')"
+                  [placeholder]="
+                    reasonConfig.reasonPlaceholder || 'Tell us what happened in a few words.'
+                  "
+                  class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-forest"
+                ></textarea>
+              </label>
+
+              @if (errorMessage()) {
+                <p class="text-sm text-terracotta">{{ errorMessage() }}</p>
+              }
+            </div>
+          }
+        }
+
+        <div class="flex flex-col-reverse gap-2 border-t border-hairline bg-canvas/60 px-6 py-4 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            (click)="cancel()"
+            class="rounded-control border border-hairline bg-surface px-5 py-2.5 text-sm font-semibold text-forest hover:border-forest/30"
+          >
+            {{ config.cancelLabel || 'Keep it' }}
+          </button>
+          <button
+            type="button"
+            data-primary
+            (click)="submit()"
+            class="rounded-control px-5 py-2.5 text-sm font-semibold text-white transition-colors"
+            [class]="
+              config.tone === 'danger'
+                ? 'bg-terracotta hover:bg-terracotta/90'
+                : 'bg-forest hover:bg-forest-soft'
+            "
+          >
+            {{ config.confirmLabel || (state.kind === 'reason' ? 'Submit' : 'Confirm') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+}

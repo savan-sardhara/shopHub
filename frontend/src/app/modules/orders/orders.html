@@ -1,4 +1,4 @@
-<section class="mx-auto max-w-[1200px] px-6 py-10 lg:px-10 lg:py-14">
+<div>
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
       <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">Your account</p>
@@ -7,11 +7,6 @@
         Everything you’ve placed with ShopHub, from the first confirmation to delivery.
       </p>
     </div>
-    <a
-      routerLink="/account"
-      class="text-sm font-semibold text-forest underline decoration-hairline underline-offset-4 hover:decoration-forest"
-      >Account overview</a
-    >
   </div>
 
   @if (isLoading() && !orders().length) {
@@ -141,4 +136,4 @@
       </nav>
     }
   }
-</section>
+</div>

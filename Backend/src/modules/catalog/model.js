@@ -39,7 +39,17 @@ const productSummaryColumns = `
     WHERE pi.product_id = p.id
     ORDER BY pi.position ASC, pi.created_at ASC
     LIMIT 1
-  ) AS primary_image_key
+  ) AS primary_image_key,
+  (
+    SELECT COALESCE(round(avg(pr.rating)::numeric, 1), 0)::float
+    FROM product_reviews pr
+    WHERE pr.product_id = p.id AND pr.status = 'published'
+  ) AS rating_average,
+  (
+    SELECT count(*)::int
+    FROM product_reviews pr
+    WHERE pr.product_id = p.id AND pr.status = 'published'
+  ) AS review_count
 `;
 
 const productDetailColumns = `

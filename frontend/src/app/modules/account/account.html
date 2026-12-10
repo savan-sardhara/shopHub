@@ -1,9 +1,13 @@
-<section class="mx-auto max-w-[1440px] px-6 py-12 lg:px-10 lg:py-16">
-  <div class="flex flex-wrap items-end justify-between gap-5">
+<div>
+  <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
       <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">Your account</p>
-      <h1 class="mt-3 font-display text-5xl text-forest">Hello, {{ user()?.fullName }}</h1>
-      <p class="mt-3 text-sm text-muted">{{ user()?.email }}</p>
+      <h1 class="mt-2 font-display text-3xl text-forest sm:mt-3 sm:text-5xl">
+        Hello, {{ user()?.fullName }}
+      </h1>
+      <p class="mt-2 text-sm text-muted">
+        {{ user()?.email }} · <span class="capitalize">{{ roleLabel() }}</span>
+      </p>
     </div>
     <button
       type="button"
@@ -14,79 +18,406 @@
     </button>
   </div>
 
-  <div class="mt-10 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-    <div class="rounded-panel border border-hairline bg-surface p-6 sm:p-8">
-      <h2 class="font-display text-3xl text-forest">Profile</h2>
-      <p class="mt-2 text-sm text-muted">Keep your contact details current for deliveries.</p>
-
-      <form class="mt-6 space-y-5" [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
-        <div class="grid gap-5 sm:grid-cols-2">
-          <div>
-            <label
-              for="profileName"
-              class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
-              >Full name</label
-            >
-            <input
-              id="profileName"
-              type="text"
-              formControlName="fullName"
-              class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm outline-none transition-colors focus:border-forest"
-            />
-            @if (profileForm.controls.fullName.touched && profileForm.controls.fullName.invalid) {
-              <p class="mt-2 text-xs text-terracotta">Enter your full name.</p>
-            }
-          </div>
-          <div>
-            <label
-              for="profilePhone"
-              class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
-              >Phone</label
-            >
-            <input
-              id="profilePhone"
-              type="tel"
-              formControlName="phone"
-              class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm outline-none transition-colors focus:border-forest"
-              placeholder="+91 98000 00000"
-            />
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-4">
-          <button
-            type="submit"
-            [disabled]="savingProfile()"
-            class="rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-forest-soft disabled:opacity-60"
-          >
-            {{ savingProfile() ? 'Saving…' : 'Save profile' }}
-          </button>
-          @if (profileMessage()) {
-            <p class="text-sm text-forest">{{ profileMessage() }}</p>
-          }
-          @if (profileError()) {
-            <p class="text-sm text-terracotta">{{ profileError() }}</p>
-          }
-        </div>
-      </form>
+  <div class="mt-8 space-y-6">
+    <div class="grid gap-3 sm:grid-cols-3">
+      <a
+        routerLink="/orders"
+        class="rounded-panel border border-hairline bg-surface p-5 transition-colors hover:border-forest/30"
+      >
+        <span class="material-symbols-outlined text-[22px] text-forest">package_2</span>
+        <p class="mt-3 font-display text-xl text-forest">Order history</p>
+        <p class="mt-1 text-xs leading-5 text-muted">Track, pay or cancel an order.</p>
+      </a>
+      <a
+        routerLink="/wishlist"
+        class="rounded-panel border border-hairline bg-surface p-5 transition-colors hover:border-forest/30"
+      >
+        <span class="material-symbols-outlined text-[22px] text-terracotta">favorite</span>
+        <p class="mt-3 font-display text-xl text-forest">
+          {{ wishlist.count() }} {{ wishlist.count() === 1 ? 'saved piece' : 'saved pieces' }}
+        </p>
+        <p class="mt-1 text-xs leading-5 text-muted">Keep considering the ones you love.</p>
+      </a>
+      <a
+        routerLink="/account"
+        fragment="addresses"
+        class="rounded-panel border border-hairline bg-surface p-5 transition-colors hover:border-forest/30"
+      >
+        <span class="material-symbols-outlined text-[22px] text-forest">location_on</span>
+        <p class="mt-3 font-display text-xl text-forest">
+          {{ addresses.value().length }}
+          {{ addresses.value().length === 1 ? 'address' : 'addresses' }}
+        </p>
+        <p class="mt-1 text-xs leading-5 text-muted">Manage where your pieces arrive.</p>
+      </a>
     </div>
 
-    <div class="rounded-panel border border-hairline bg-forest p-6 text-canvas sm:p-8">
+    <section id="profile" class="rounded-panel border border-hairline bg-surface p-5 sm:p-8">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl text-forest sm:text-3xl">Profile</h2>
+          <p class="mt-2 text-sm text-muted">Your details for receipts and deliveries.</p>
+        </div>
+        @if (!editingProfile()) {
+          <button
+            type="button"
+            (click)="startProfileEdit()"
+            class="rounded-control border border-hairline bg-canvas px-4 py-2.5 text-sm font-semibold text-forest transition-colors hover:border-forest/30"
+          >
+            Edit profile
+          </button>
+        }
+      </div>
+
+      @if (!editingProfile()) {
+        <dl class="mt-6 grid gap-5 sm:grid-cols-2">
+          <div>
+            <dt class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Full name</dt>
+            <dd class="mt-1.5 text-sm text-ink">{{ user()?.fullName }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Email</dt>
+            <dd class="mt-1.5 text-sm text-ink">{{ user()?.email }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Phone</dt>
+            <dd class="mt-1.5 text-sm text-ink">{{ user()?.phone || 'Not added yet' }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+              Account status
+            </dt>
+            <dd class="mt-1.5">
+              <span
+                class="rounded-chip bg-citrus/55 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-forest capitalize"
+                >{{ user()?.status }}</span
+              >
+            </dd>
+          </div>
+        </dl>
+        @if (profileMessage()) {
+          <p class="mt-5 text-sm text-forest">{{ profileMessage() }}</p>
+        }
+      } @else {
+        <form
+          class="mt-6 space-y-5"
+          [formGroup]="profileForm"
+          (ngSubmit)="saveProfile()"
+          novalidate
+        >
+          <div class="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label
+                for="profileName"
+                class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                >Full name</label
+              >
+              <input
+                id="profileName"
+                type="text"
+                formControlName="fullName"
+                class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm outline-none transition-colors focus:border-forest"
+              />
+              @if (profileForm.controls.fullName.touched && profileForm.controls.fullName.invalid) {
+                <p class="mt-2 text-xs text-terracotta">Enter your full name.</p>
+              }
+            </div>
+            <div>
+              <label
+                for="profileEmail"
+                class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                >Email</label
+              >
+              <input
+                id="profileEmail"
+                type="email"
+                formControlName="email"
+                class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm outline-none transition-colors focus:border-forest"
+              />
+              @if (profileForm.controls.email.touched && profileForm.controls.email.invalid) {
+                <p class="mt-2 text-xs text-terracotta">Enter a valid email address.</p>
+              }
+            </div>
+            <div class="sm:col-span-2">
+              <label
+                for="profilePhone"
+                class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                >Phone</label
+              >
+              <input
+                id="profilePhone"
+                type="tel"
+                formControlName="phone"
+                class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm outline-none transition-colors focus:border-forest"
+                placeholder="+91 98000 00000"
+              />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              [disabled]="savingProfile()"
+              class="rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-forest-soft disabled:opacity-60"
+            >
+              {{ savingProfile() ? 'Saving…' : 'Save profile' }}
+            </button>
+            <button
+              type="button"
+              (click)="cancelProfileEdit()"
+              class="rounded-control border border-hairline bg-canvas px-5 py-2.5 text-sm font-semibold text-forest transition-colors hover:border-forest/30"
+            >
+              Cancel
+            </button>
+            @if (profileError()) {
+              <p class="text-sm text-terracotta">{{ profileError() }}</p>
+            }
+          </div>
+        </form>
+      }
+    </section>
+
+    <section id="addresses" class="rounded-panel border border-hairline bg-surface p-5 sm:p-8">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl text-forest sm:text-3xl">Addresses</h2>
+          <p class="mt-2 text-sm text-muted">Delivery addresses for a faster checkout.</p>
+        </div>
+        <button
+          type="button"
+          (click)="openNewAddress()"
+          class="rounded-control border border-hairline bg-canvas px-5 py-2.5 text-sm font-semibold text-forest transition-colors hover:border-forest/30"
+        >
+          Add address
+        </button>
+      </div>
+
+      @if (addressMessage()) {
+        <p class="mt-4 text-sm text-forest">{{ addressMessage() }}</p>
+      }
+      @if (addressError()) {
+        <p class="mt-4 text-sm text-terracotta">{{ addressError() }}</p>
+      }
+
+      @if (addresses.status() === 'loading' && !addresses.value().length) {
+        <div class="mt-6 grid gap-4 sm:grid-cols-2">
+          @for (index of [1, 2]; track index) {
+            <div class="h-40 animate-pulse rounded-panel bg-canvas"></div>
+          }
+        </div>
+      } @else if (addresses.value().length) {
+        <div class="mt-6 grid gap-4 sm:grid-cols-2">
+          @for (address of addresses.value(); track address.id) {
+            <article class="rounded-panel border border-hairline bg-canvas p-5">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                    {{ address.label }}
+                  </p>
+                  <p class="mt-2 font-semibold text-ink">{{ address.fullName }}</p>
+                </div>
+                @if (address.isDefault) {
+                  <span
+                    class="rounded-chip bg-citrus px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-forest"
+                    >Default</span
+                  >
+                }
+              </div>
+              <p class="mt-3 text-sm leading-6 text-muted">
+                {{ address.line1 }}{{ address.line2 ? ', ' + address.line2 : '' }}<br />
+                {{ address.city }}, {{ address.state }} {{ address.postalCode }}<br />
+                {{ address.phone }}
+              </p>
+              <div class="mt-4 flex flex-wrap gap-3 text-xs font-semibold text-forest">
+                <button type="button" (click)="editAddress(address)" class="hover:underline">
+                  Edit
+                </button>
+                @if (!address.isDefault) {
+                  <button type="button" (click)="setDefault(address)" class="hover:underline">
+                    Make default
+                  </button>
+                }
+                <button
+                  type="button"
+                  (click)="deleteAddress(address)"
+                  class="text-terracotta hover:underline"
+                >
+                  Remove
+                </button>
+              </div>
+            </article>
+          }
+        </div>
+      } @else if (addresses.status() === 'error') {
+        <p class="mt-6 text-sm text-terracotta">We could not load your addresses.</p>
+      } @else {
+        <p class="mt-6 text-sm text-muted">No addresses saved yet.</p>
+      }
+
+      @if (showAddressForm()) {
+        <form
+          class="mt-6 rounded-panel border border-hairline bg-canvas p-5 sm:p-6"
+          [formGroup]="addressForm"
+          (ngSubmit)="saveAddress()"
+          novalidate
+        >
+          <div class="flex items-center justify-between gap-4">
+            <h3 class="font-display text-2xl text-forest">
+              {{ editingAddressId() ? 'Edit address' : 'New address' }}
+            </h3>
+            <button
+              type="button"
+              (click)="cancelAddress()"
+              class="text-sm text-muted hover:text-forest"
+            >
+              Cancel
+            </button>
+          </div>
+
+          <div class="mt-5 grid gap-5 sm:grid-cols-2">
+            <div>
+              <label
+                for="addressLabel"
+                class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                >Label</label
+              >
+              <input
+                id="addressLabel"
+                type="text"
+                formControlName="label"
+                class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
+              />
+            </div>
+            <div>
+              <label
+                for="addressName"
+                class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                >Full name</label
+              >
+              <input
+                id="addressName"
+                type="text"
+                formControlName="fullName"
+                class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
+              />
+            </div>
+            <div>
+              <label
+                for="addressPhone"
+                class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                >Phone</label
+              >
+              <input
+                id="addressPhone"
+                type="tel"
+                formControlName="phone"
+                class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
+              />
+            </div>
+            <div>
+              <label
+                for="addressLine1"
+                class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                >Address line 1</label
+              >
+              <input
+                id="addressLine1"
+                type="text"
+                formControlName="line1"
+                class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
+              />
+            </div>
+            <div>
+              <label
+                for="addressLine2"
+                class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                >Address line 2</label
+              >
+              <input
+                id="addressLine2"
+                type="text"
+                formControlName="line2"
+                class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
+              />
+            </div>
+            <div>
+              <label
+                for="addressCity"
+                class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                >City</label
+              >
+              <input
+                id="addressCity"
+                type="text"
+                formControlName="city"
+                class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
+              />
+            </div>
+            <div>
+              <label
+                for="addressState"
+                class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                >State</label
+              >
+              <input
+                id="addressState"
+                type="text"
+                formControlName="state"
+                class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
+              />
+            </div>
+            <div>
+              <label
+                for="addressPin"
+                class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+                >PIN code</label
+              >
+              <input
+                id="addressPin"
+                type="text"
+                formControlName="postalCode"
+                inputmode="numeric"
+                maxlength="6"
+                class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
+              />
+            </div>
+          </div>
+
+          @if (addressForm.invalid && addressForm.touched) {
+            <p class="mt-4 text-xs text-terracotta">
+              Check the highlighted address details before saving.
+            </p>
+          }
+
+          <button
+            type="submit"
+            [disabled]="savingAddress()"
+            class="mt-5 rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-forest-soft disabled:opacity-60"
+          >
+            {{
+              savingAddress() ? 'Saving…' : editingAddressId() ? 'Update address' : 'Save address'
+            }}
+          </button>
+        </form>
+      }
+    </section>
+
+    <section class="rounded-panel border border-hairline bg-forest p-5 text-canvas sm:p-8">
       <p class="text-xs font-semibold uppercase tracking-[0.18em] text-citrus">Marketplace</p>
-      <h2 class="mt-3 font-display text-3xl">Your ShopHub role</h2>
+      <h2 class="mt-3 font-display text-2xl sm:text-3xl">Your ShopHub role</h2>
 
       @if (user()?.role === 'admin') {
         <p class="mt-4 text-sm leading-6 text-canvas/75">
-          You can review seller applications and keep the marketplace in order.
+          Review seller applications and keep the marketplace in order.
         </p>
         <a
           routerLink="/admin"
           class="mt-6 inline-flex rounded-control bg-canvas px-5 py-2.5 text-sm font-semibold text-forest transition-colors hover:bg-white"
-          >Open admin</a
+          >Open admin console</a
         >
       } @else if (user()?.role === 'seller' || sellerProfile()?.status === 'approved') {
         <p class="mt-4 text-sm leading-6 text-canvas/75">
-          Your storefront is live. Manage your store details and get ready for product tools.
+          Your storefront is live. Manage store details and marketplace tools.
         </p>
         <a
           routerLink="/seller"
@@ -101,15 +432,7 @@
         @if (sellerProfile(); as seller) {
           <div class="mt-5 rounded-control border border-canvas/15 px-4 py-3 text-sm">
             <p class="font-semibold text-canvas">{{ seller.storeName }}</p>
-            <p class="mt-1 text-canvas/60">
-              @if (seller.status === 'pending') {
-                Application under review
-              } @else if (seller.status === 'rejected') {
-                Changes requested
-              } @else {
-                {{ seller.status }}
-              }
-            </p>
+            <p class="mt-1 text-canvas/60 capitalize">{{ seller.status }}</p>
           </div>
           @if (seller.status === 'rejected' && seller.rejectionReason) {
             <p class="mt-3 text-xs leading-5 text-citrus/80">{{ seller.rejectionReason }}</p>
@@ -123,229 +446,6 @@
           {{ sellerProfile() ? 'View application' : 'Apply to sell' }}
         </a>
       }
-    </div>
+    </section>
   </div>
-
-  <div class="mt-6 rounded-panel border border-hairline bg-surface p-6 sm:p-8">
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h2 class="font-display text-3xl text-forest">Addresses</h2>
-        <p class="mt-2 text-sm text-muted">Delivery addresses for a faster checkout.</p>
-      </div>
-      <button
-        type="button"
-        (click)="openNewAddress()"
-        class="rounded-control border border-hairline bg-canvas px-5 py-2.5 text-sm font-semibold text-forest transition-colors hover:border-forest/30"
-      >
-        Add address
-      </button>
-    </div>
-
-    @if (addressMessage()) {
-      <p class="mt-4 text-sm text-forest">{{ addressMessage() }}</p>
-    }
-    @if (addressError()) {
-      <p class="mt-4 text-sm text-terracotta">{{ addressError() }}</p>
-    }
-
-    @if (addresses.status() === 'loading' && !addresses.value().length) {
-      <div class="mt-6 grid gap-4 sm:grid-cols-2">
-        @for (index of [1, 2]; track index) {
-          <div class="h-40 animate-pulse rounded-panel bg-canvas"></div>
-        }
-      </div>
-    } @else if (addresses.value().length) {
-      <div class="mt-6 grid gap-4 sm:grid-cols-2">
-        @for (address of addresses.value(); track address.id) {
-          <article class="rounded-panel border border-hairline bg-canvas p-5">
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
-                  {{ address.label }}
-                </p>
-                <p class="mt-2 font-semibold text-ink">{{ address.fullName }}</p>
-              </div>
-              @if (address.isDefault) {
-                <span
-                  class="rounded-chip bg-citrus px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-forest"
-                  >Default</span
-                >
-              }
-            </div>
-            <p class="mt-3 text-sm leading-6 text-muted">
-              {{ address.line1 }}{{ address.line2 ? ', ' + address.line2 : '' }}<br />
-              {{ address.city }}, {{ address.state }} {{ address.postalCode }}<br />
-              {{ address.phone }}
-            </p>
-            <div class="mt-4 flex flex-wrap gap-3 text-xs font-semibold text-forest">
-              <button type="button" (click)="editAddress(address)" class="hover:underline">
-                Edit
-              </button>
-              @if (!address.isDefault) {
-                <button type="button" (click)="setDefault(address)" class="hover:underline">
-                  Make default
-                </button>
-              }
-              <button
-                type="button"
-                (click)="deleteAddress(address)"
-                class="text-terracotta hover:underline"
-              >
-                Remove
-              </button>
-            </div>
-          </article>
-        }
-      </div>
-    } @else if (addresses.status() === 'error') {
-      <p class="mt-6 text-sm text-terracotta">We could not load your addresses.</p>
-    } @else {
-      <p class="mt-6 text-sm text-muted">No addresses saved yet.</p>
-    }
-
-    @if (showAddressForm()) {
-      <form
-        class="mt-6 rounded-panel border border-hairline bg-canvas p-5 sm:p-6"
-        [formGroup]="addressForm"
-        (ngSubmit)="saveAddress()"
-        novalidate
-      >
-        <div class="flex items-center justify-between gap-4">
-          <h3 class="font-display text-2xl text-forest">
-            {{ editingAddressId() ? 'Edit address' : 'New address' }}
-          </h3>
-          <button
-            type="button"
-            (click)="cancelAddress()"
-            class="text-sm text-muted hover:text-forest"
-          >
-            Cancel
-          </button>
-        </div>
-
-        <div class="mt-5 grid gap-5 sm:grid-cols-2">
-          <div>
-            <label
-              for="addressLabel"
-              class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
-              >Label</label
-            >
-            <input
-              id="addressLabel"
-              type="text"
-              formControlName="label"
-              class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
-            />
-          </div>
-          <div>
-            <label
-              for="addressName"
-              class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
-              >Full name</label
-            >
-            <input
-              id="addressName"
-              type="text"
-              formControlName="fullName"
-              class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
-            />
-          </div>
-          <div>
-            <label
-              for="addressPhone"
-              class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
-              >Phone</label
-            >
-            <input
-              id="addressPhone"
-              type="tel"
-              formControlName="phone"
-              class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
-            />
-          </div>
-          <div>
-            <label
-              for="addressLine1"
-              class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
-              >Address line 1</label
-            >
-            <input
-              id="addressLine1"
-              type="text"
-              formControlName="line1"
-              class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
-            />
-          </div>
-          <div>
-            <label
-              for="addressLine2"
-              class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
-              >Address line 2</label
-            >
-            <input
-              id="addressLine2"
-              type="text"
-              formControlName="line2"
-              class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
-            />
-          </div>
-          <div>
-            <label
-              for="addressCity"
-              class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
-              >City</label
-            >
-            <input
-              id="addressCity"
-              type="text"
-              formControlName="city"
-              class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
-            />
-          </div>
-          <div>
-            <label
-              for="addressState"
-              class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
-              >State</label
-            >
-            <input
-              id="addressState"
-              type="text"
-              formControlName="state"
-              class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
-            />
-          </div>
-          <div>
-            <label
-              for="addressPin"
-              class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
-              >PIN code</label
-            >
-            <input
-              id="addressPin"
-              type="text"
-              formControlName="postalCode"
-              inputmode="numeric"
-              maxlength="6"
-              class="mt-2 w-full rounded-control border border-hairline bg-surface px-4 py-3 text-sm outline-none focus:border-forest"
-            />
-          </div>
-        </div>
-
-        @if (addressForm.invalid && addressForm.touched) {
-          <p class="mt-4 text-xs text-terracotta">
-            Check the highlighted address details before saving.
-          </p>
-        }
-
-        <button
-          type="submit"
-          [disabled]="savingAddress()"
-          class="mt-5 rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-forest-soft disabled:opacity-60"
-        >
-          {{ savingAddress() ? 'Saving…' : editingAddressId() ? 'Update address' : 'Save address' }}
-        </button>
-      </form>
-    }
-  </div>
-</section>
+</div>

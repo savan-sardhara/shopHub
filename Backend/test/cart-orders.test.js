@@ -30,6 +30,34 @@ describe('phase 3 validation', () => {
     expect(updateItemBody.safeParse({ quantity: 0 }).success).toBe(false);
     expect(createOrderBody.safeParse({ addressId: 'not-a-uuid' }).success).toBe(false);
   });
+
+  it('accepts optional selected bag item ids for partial checkout', () => {
+    const parsed = createOrderBody.parse({
+      addressId: '01975f6c-1111-7000-8000-000000000001',
+      itemIds: ['01975f6c-1111-7000-8000-000000000002'],
+    });
+    expect(parsed.itemIds).toEqual(['01975f6c-1111-7000-8000-000000000002']);
+
+    const invalid = createOrderBody.safeParse({
+      addressId: '01975f6c-1111-7000-8000-000000000001',
+      itemIds: ['not-a-uuid'],
+    });
+    expect(invalid.success).toBe(false);
+    expect(invalid.error.issues[0].path).toEqual(['itemIds', 0]);
+  });
+
+  it('rejects more than 50 selected bag items', () => {
+    const itemIds = Array.from(
+      { length: 51 },
+      (_, index) => `01975f6c-1111-7000-8000-${String(index).padStart(12, '0')}`,
+    );
+    expect(
+      createOrderBody.safeParse({
+        addressId: '01975f6c-1111-7000-8000-000000000001',
+        itemIds,
+      }).success,
+    ).toBe(false);
+  });
 });
 
 describe('phase 3 pricing', () => {

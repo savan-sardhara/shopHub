@@ -1,0 +1,204 @@
+<section class="mx-auto max-w-[1200px] px-6 py-12 lg:px-10 lg:py-16">
+  <div class="flex flex-wrap items-end justify-between gap-5">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">
+        Trust & safety
+      </p>
+      <h1 class="mt-3 font-display text-5xl text-forest">Review moderation</h1>
+      <p class="mt-3 text-sm text-muted">
+        Hide abusive or off-topic reviews and restore them later.
+      </p>
+    </div>
+    <p class="text-sm text-muted">{{ meta().total }} in this view</p>
+  </div>
+
+  <div
+    class="mt-8 flex flex-col gap-3 rounded-panel border border-hairline bg-surface p-4 sm:flex-row sm:items-center"
+  >
+    <div class="flex flex-1 items-center gap-2">
+      <label for="admin-review-search" class="sr-only">Search reviews</label>
+      <span class="material-symbols-outlined text-[20px] text-muted">search</span>
+      <input
+        id="admin-review-search"
+        type="search"
+        placeholder="Search product, customer or review"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+        (keydown.enter)="search()"
+        class="min-w-0 flex-1 bg-transparent py-2 text-sm text-ink outline-none placeholder:text-muted"
+      />
+    </div>
+    <div class="flex gap-2">
+      <label for="admin-review-status" class="sr-only">Review status</label>
+      <select
+        id="admin-review-status"
+        [value]="status() ?? ''"
+        (change)="selectStatus($any($event.target).value)"
+        class="rounded-control border border-hairline bg-canvas px-3 py-2 text-sm text-forest outline-none focus:border-forest"
+      >
+        @for (option of statusOptions; track option.label) {
+          <option [value]="option.value ?? ''">{{ option.label }}</option>
+        }
+      </select>
+      <button
+        type="button"
+        (click)="search()"
+        class="rounded-control bg-forest px-4 py-2 text-sm font-semibold text-white hover:bg-forest-soft"
+      >
+        Search
+      </button>
+    </div>
+  </div>
+
+  @if (message()) {
+    <p
+      class="mt-4 rounded-control border border-forest/20 bg-forest/5 px-4 py-3 text-sm text-forest"
+    >
+      {{ message() }}
+    </p>
+  }
+  @if (error()) {
+    <p
+      class="mt-4 rounded-control border border-terracotta/30 bg-terracotta/5 px-4 py-3 text-sm text-terracotta"
+    >
+      {{ error() }}
+    </p>
+  }
+
+  @if (isLoading() && !reviews.value().items.length) {
+    <div class="mt-5 space-y-3">
+      @for (index of [1, 2, 3]; track index) {
+        <div class="h-44 animate-pulse rounded-panel bg-surface"></div>
+      }
+    </div>
+  } @else if (reviews.status() === 'error') {
+    <div class="mt-5 rounded-panel border border-hairline bg-surface p-8">
+      <p class="text-sm text-terracotta">We could not load reviews.</p>
+      <button
+        type="button"
+        (click)="reviews.reload()"
+        class="mt-4 rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white"
+      >
+        Retry
+      </button>
+    </div>
+  } @else if (!reviews.value().items.length) {
+    <div class="mt-5 rounded-panel border border-hairline bg-surface p-8">
+      <p class="text-sm text-muted">No reviews match this view.</p>
+    </div>
+  } @else {
+    <div class="mt-5 space-y-4">
+      @for (review of reviews.value().items; track review.id) {
+        <article class="rounded-panel border border-hairline bg-surface p-5 sm:p-6">
+          <div class="flex flex-wrap items-start gap-4">
+            @if (review.product?.imageUrl) {
+              <a
+                [routerLink]="['/product', review.product?.slug]"
+                class="h-16 w-16 shrink-0 overflow-hidden rounded-control bg-canvas"
+              >
+                <img
+                  [src]="review.product?.imageUrl"
+                  [alt]="review.product?.title || 'Product'"
+                  class="h-full w-full object-cover"
+                />
+              </a>
+            }
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <a
+                  [routerLink]="['/product', review.product?.slug]"
+                  class="truncate text-sm font-semibold text-forest hover:underline"
+                  >{{ review.product?.title || 'Product' }}</a
+                >
+                <span
+                  class="rounded-chip px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em]"
+                  [class]="
+                    review.status === 'hidden' ? 'bg-canvas text-muted' : 'bg-forest/10 text-forest'
+                  "
+                  >{{ review.status }}</span
+                >
+                @if (review.verifiedPurchase) {
+                  <span class="inline-flex items-center gap-1 text-[11px] text-muted">
+                    <span class="material-symbols-outlined text-[14px] text-forest">verified</span>
+                    Verified
+                  </span>
+                }
+              </div>
+              <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
+                <span
+                  class="flex text-citrus"
+                  [attr.aria-label]="review.rating + ' out of 5 stars'"
+                >
+                  @for (star of [1, 2, 3, 4, 5]; track star) {
+                    <span
+                      class="material-symbols-outlined text-[16px]"
+                      [class.text-muted]="star > review.rating"
+                      >star</span
+                    >
+                  }
+                </span>
+                <span>{{ review.authorName }} · {{ review.authorEmail }}</span>
+                <time [attr.datetime]="review.createdAt">{{
+                  review.createdAt | date: 'mediumDate'
+                }}</time>
+              </div>
+              @if (review.title) {
+                <h2 class="mt-3 font-display text-xl text-forest">{{ review.title }}</h2>
+              }
+              <p class="mt-2 whitespace-pre-line text-sm leading-7 text-muted">{{ review.body }}</p>
+              @if (review.sellerReply) {
+                <p
+                  class="mt-3 rounded-card border-l-2 border-citrus bg-canvas px-4 py-3 text-sm leading-6 text-muted"
+                >
+                  <span class="font-semibold text-forest">Seller reply:</span>
+                  {{ review.sellerReply }}
+                </p>
+              }
+            </div>
+            <button
+              type="button"
+              (click)="toggle(review)"
+              [disabled]="moderatingId() === review.id"
+              class="rounded-control px-4 py-2 text-sm font-semibold disabled:opacity-60"
+              [class]="
+                review.status === 'hidden'
+                  ? 'bg-forest text-white hover:bg-forest-soft'
+                  : 'border border-terracotta/30 bg-terracotta/5 text-terracotta hover:bg-terracotta/10'
+              "
+            >
+              {{
+                moderatingId() === review.id
+                  ? 'Saving…'
+                  : review.status === 'hidden'
+                    ? 'Publish'
+                    : 'Hide'
+              }}
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+
+    @if (meta().totalPages > 1) {
+      <div class="mt-8 flex items-center justify-between gap-4 text-sm text-muted">
+        <button
+          type="button"
+          (click)="previousPage()"
+          [disabled]="page() === 1"
+          class="rounded-control border border-hairline bg-surface px-4 py-2 font-semibold text-forest disabled:opacity-40"
+        >
+          Previous
+        </button>
+        <span class="tabular-nums">Page {{ meta().page }} of {{ meta().totalPages }}</span>
+        <button
+          type="button"
+          (click)="nextPage()"
+          [disabled]="page() >= meta().totalPages"
+          class="rounded-control border border-hairline bg-surface px-4 py-2 font-semibold text-forest disabled:opacity-40"
+        >
+          Next
+        </button>
+      </div>
+    }
+  }
+</section>

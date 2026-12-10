@@ -9,8 +9,12 @@ import {
   RazorpayCheckoutFailed,
   RazorpayCheckoutService,
 } from '../../core/payments/razorpay-checkout.service';
+import { ReturnRequest } from '../../core/models/return.models';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { ConfirmDialogService } from '../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { PricePipe } from '../../shared/ui/price.pipe';
+import { CartService } from '../cart/cart.service';
+import { ReturnsService } from '../returns/returns.service';
 import {
   orderStatusClass,
   orderStatusLabel,
@@ -26,9 +30,12 @@ import { OrdersService } from './orders.service';
 })
 export class OrderDetailPage {
   private readonly ordersService = inject(OrdersService);
+  private readonly cart = inject(CartService);
+  private readonly returnsService = inject(ReturnsService);
   private readonly razorpay = inject(RazorpayCheckoutService);
   private readonly route = inject(ActivatedRoute);
   private readonly title = inject(Title);
+  private readonly dialog = inject(ConfirmDialogService);
 
   private readonly orderId = toSignal(
     this.route.paramMap.pipe(map((params) => params.get('id') ?? '')),
@@ -54,8 +61,18 @@ export class OrderDetailPage {
   protected readonly statusClass = orderStatusClass;
   protected readonly paymentLabel = paymentStatusLabel;
   protected readonly paymentClass = paymentStatusClass;
+  protected readonly returns = resource({
+    params: () => ({ orderId: this.order()?.id ?? '' }),
+    loader: ({ params }) =>
+      params.orderId
+        ? firstValueFrom(this.returnsService.listForOrder(params.orderId))
+        : Promise.resolve([] as ReturnRequest[]),
+    defaultValue: [] as ReturnRequest[],
+  });
+
   protected readonly processingPayment = signal(false);
   protected readonly cancelling = signal(false);
+  protected readonly returningId = signal<string | null>(null);
   protected readonly actionError = signal('');
   protected readonly canPay = computed(() => {
     const order = this.order();
@@ -84,6 +101,77 @@ export class OrderDetailPage {
 
   protected retry(): void {
     this.detail.reload();
+  }
+
+  protected returnForItem(itemId: string): ReturnRequest | undefined {
+    return this.returns.value().find((item) => item.orderItemId === itemId);
+  }
+
+  protected canReturn(itemId: string): boolean {
+    return this.order()?.status === 'delivered' && !this.returnForItem(itemId);
+  }
+
+  protected async requestReturn(itemId: string): Promise<void> {
+    const order = this.order();
+    const line = order?.items.find((item) => item.id === itemId);
+    if (!order || !line || !this.canReturn(itemId) || this.returningId()) {
+      return;
+    }
+
+    const reason = await this.dialog.requestReason({
+      title: `Return ${line.title}?`,
+      message: `This requests a return for all ${line.quantity} unit${line.quantity === 1 ? '' : 's'} and a refund of ${this.money(line.lineTotalPaise)} to your original payment method. The seller will review it first.`,
+      reasonLabel: 'Why are you returning this?',
+      reasonPlaceholder: 'Tell the seller what went wrong.',
+      reasonMinLength: 10,
+      reasonOptions: [
+        'Damaged or faulty',
+        'Not as described',
+        'Wrong item received',
+        'Size or fit issue',
+        'Changed my mind',
+      ],
+      confirmLabel: 'Request return',
+      cancelLabel: 'Keep item',
+      tone: 'danger',
+    });
+    if (!reason) {
+      return;
+    }
+
+    this.actionError.set('');
+    this.returningId.set(itemId);
+    this.returnsService.create(order.id, { orderItemId: itemId, reason }).subscribe({
+      next: () => {
+        this.returningId.set(null);
+        this.returns.reload();
+      },
+      error: (error: unknown) => {
+        this.returningId.set(null);
+        this.actionError.set(apiErrorMessage(error, 'We could not request this return.'));
+      },
+    });
+  }
+
+  protected returnTone(status: ReturnRequest['status']): string {
+    if (status === 'requested') {
+      return 'bg-citrus/60 text-forest';
+    }
+    if (status === 'approved') {
+      return 'bg-forest/10 text-forest';
+    }
+    if (status === 'rejected') {
+      return 'bg-terracotta/10 text-terracotta';
+    }
+    return 'bg-canvas text-muted';
+  }
+
+  protected money(value: number): string {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0,
+    }).format(value / 100);
   }
 
   protected async payNow(): Promise<void> {
@@ -129,17 +217,31 @@ export class OrderDetailPage {
       order.paymentStatus === 'paid'
         ? ' Your payment will be refunded to the original payment method.'
         : '';
-    if (
-      typeof window !== 'undefined' &&
-      !window.confirm(`Cancel ${order.orderNumber}?${refundNote}`)
-    ) {
+    const reason = await this.dialog.requestReason({
+      title: `Cancel ${order.orderNumber}?`,
+      message: `This cannot be undone.${refundNote}`,
+      reasonLabel: 'Why are you cancelling?',
+      reasonPlaceholder: 'A short reason helps the seller improve.',
+      reasonMinLength: 5,
+      reasonOptions: [
+        'Changed my mind',
+        'Ordered by mistake',
+        'Found a better price',
+        'Delivery is taking too long',
+      ],
+      confirmLabel: order.paymentStatus === 'paid' ? 'Cancel and refund' : 'Cancel order',
+      cancelLabel: 'Keep order',
+      tone: 'danger',
+    });
+    if (reason === null) {
       return;
     }
 
     this.actionError.set('');
     this.cancelling.set(true);
     try {
-      await firstValueFrom(this.ordersService.cancelOrder(order.id, 'Cancelled by customer'));
+      await firstValueFrom(this.ordersService.cancelOrder(order.id, reason));
+      this.cart.refresh();
       this.detail.reload();
     } catch (error) {
       this.actionError.set(apiErrorMessage(error, 'We could not cancel this order.'));

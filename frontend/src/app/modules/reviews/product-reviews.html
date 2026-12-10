@@ -1,0 +1,303 @@
+<section class="mt-20 border-t border-hairline pt-12 lg:mt-24" aria-labelledby="reviews-heading">
+  <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">
+        Customer notes
+      </p>
+      <h2 id="reviews-heading" class="mt-3 font-display text-4xl text-forest">
+        Reviews &amp; ratings
+      </h2>
+    </div>
+    @if (summary().totalReviews) {
+      <label class="flex items-center gap-2 text-sm text-muted">
+        <span>Sort by</span>
+        <select
+          [value]="sort()"
+          (change)="setSort($any($event.target).value)"
+          class="rounded-control border border-hairline bg-surface px-3 py-2 text-sm text-ink"
+        >
+          <option value="recent">Newest</option>
+          <option value="helpful">Most helpful</option>
+          <option value="rating_desc">Highest rating</option>
+          <option value="rating_low">Lowest rating</option>
+        </select>
+      </label>
+    }
+  </div>
+
+  <div class="mt-8 grid gap-10 lg:grid-cols-[280px_1fr]">
+    <div>
+      <div class="rounded-panel border border-hairline bg-surface p-6">
+        <div class="flex items-end gap-3">
+          <span class="font-display text-5xl text-forest">{{
+            summary().averageRating.toFixed(1)
+          }}</span>
+          <div class="pb-1">
+            <div class="flex text-citrus" aria-hidden="true">
+              @for (star of [1, 2, 3, 4, 5]; track star) {
+                <span
+                  class="material-symbols-outlined text-[20px]"
+                  [class.text-muted]="star > summary().averageRating"
+                  >star</span
+                >
+              }
+            </div>
+            <p class="mt-1 text-xs text-muted">
+              {{ summary().totalReviews }}
+              {{ summary().totalReviews === 1 ? 'review' : 'reviews' }}
+            </p>
+          </div>
+        </div>
+
+        <dl class="mt-5 space-y-2">
+          @for (entry of sortedCounts(); track entry.rating) {
+            <div class="flex items-center gap-3 text-xs text-muted">
+              <dt class="w-8 shrink-0 tabular-nums">{{ entry.rating }} star</dt>
+              <dd class="flex flex-1 items-center gap-2">
+                <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-canvas">
+                  <span
+                    class="block h-full rounded-full bg-citrus"
+                    [style.width.%]="entry.count ? (entry.count / maxCount()) * 100 : 0"
+                  ></span>
+                </span>
+                <span class="w-6 text-right tabular-nums">{{ entry.count }}</span>
+              </dd>
+            </div>
+          }
+        </dl>
+      </div>
+
+      <div class="mt-5 rounded-panel border border-hairline bg-surface p-5">
+        @if (!auth.isAuthenticated()) {
+          <p class="text-sm leading-6 text-muted">
+            <a routerLink="/login" class="font-semibold text-forest underline underline-offset-4"
+              >Sign in</a
+            >
+            to write a review or vote on helpful notes.
+          </p>
+        } @else if (viewer().hasReviewed) {
+          <p class="flex items-start gap-2 text-sm leading-6 text-forest">
+            <span class="material-symbols-outlined text-[20px]">verified</span>
+            Thanks for reviewing this piece.
+          </p>
+        } @else if (!viewer().hasPurchased) {
+          <p class="text-sm leading-6 text-muted">
+            Reviews are open to customers after a delivered purchase.
+          </p>
+        } @else if (viewer().canReview) {
+          <h3 class="font-display text-2xl text-forest">Share your notes</h3>
+          <form class="mt-4" (submit)="$event.preventDefault(); submitReview()">
+            <fieldset>
+              <legend class="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
+                Your rating
+              </legend>
+              <div class="mt-2 flex">
+                @for (star of [1, 2, 3, 4, 5]; track star) {
+                  <button
+                    type="button"
+                    (mouseenter)="hoverRating.set(star)"
+                    (mouseleave)="hoverRating.set(0)"
+                    (click)="setRating(star)"
+                    class="text-citrus"
+                    [attr.aria-label]="star + ' out of 5 stars'"
+                    [attr.aria-pressed]="rating() === star"
+                  >
+                    <span
+                      class="material-symbols-outlined text-[28px]"
+                      [class.text-muted]="star > (hoverRating() || rating())"
+                      >star</span
+                    >
+                  </button>
+                }
+              </div>
+            </fieldset>
+
+            <label class="mt-4 block">
+              <span class="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted"
+                >Title <span class="font-normal normal-case tracking-normal">(optional)</span></span
+              >
+              <input
+                type="text"
+                maxlength="160"
+                [value]="title()"
+                (input)="title.set($any($event.target).value)"
+                placeholder="A short headline"
+                class="mt-1.5 w-full rounded-control border border-hairline bg-canvas px-3 py-2.5 text-sm text-ink outline-none focus:border-forest"
+              />
+            </label>
+
+            <label class="mt-3 block">
+              <span class="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted"
+                >Your review</span
+              >
+              <textarea
+                rows="4"
+                maxlength="2000"
+                required
+                [value]="body()"
+                (input)="body.set($any($event.target).value)"
+                placeholder="How does it feel, fit, or wear?"
+                class="mt-1.5 w-full resize-y rounded-control border border-hairline bg-canvas px-3 py-2.5 text-sm text-ink outline-none focus:border-forest"
+              ></textarea>
+            </label>
+
+            @if (formError()) {
+              <p class="mt-2 text-sm text-terracotta">{{ formError() }}</p>
+            } @else if (formSuccess()) {
+              <p class="mt-2 text-sm text-forest">{{ formSuccess() }}</p>
+            }
+
+            <button
+              type="submit"
+              [disabled]="submitting()"
+              class="mt-3 w-full rounded-control bg-forest px-4 py-3 text-sm font-semibold text-white hover:bg-forest-soft disabled:opacity-60"
+            >
+              {{ submitting() ? 'Publishing…' : 'Publish review' }}
+            </button>
+          </form>
+        }
+      </div>
+    </div>
+
+    <div>
+      @if (loading() && !result.hasValue()) {
+        <div class="space-y-4">
+          @for (placeholder of [1, 2, 3]; track placeholder) {
+            <div class="h-36 animate-pulse rounded-panel bg-surface"></div>
+          }
+        </div>
+      } @else if (!items().length) {
+        <div
+          class="rounded-panel border border-dashed border-hairline bg-surface px-6 py-16 text-center"
+        >
+          <span class="material-symbols-outlined text-[32px] text-muted">reviews</span>
+          <h3 class="mt-3 font-display text-2xl text-forest">No notes yet</h3>
+          <p class="mt-2 text-sm text-muted">Be the first to share a thoughtful review.</p>
+        </div>
+      } @else {
+        <div class="space-y-4">
+          @for (review of items(); track review.id) {
+            <article class="rounded-panel border border-hairline bg-surface p-5 sm:p-6">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <div
+                      class="flex text-citrus"
+                      [attr.aria-label]="review.rating + ' out of 5 stars'"
+                    >
+                      @for (star of [1, 2, 3, 4, 5]; track star) {
+                        <span
+                          class="material-symbols-outlined text-[18px]"
+                          [class.text-muted]="star > review.rating"
+                          >star</span
+                        >
+                      }
+                    </div>
+                    @if (review.verifiedPurchase) {
+                      <span
+                        class="inline-flex items-center gap-1 rounded-chip bg-canvas px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-forest"
+                      >
+                        <span class="material-symbols-outlined text-[13px]">verified</span>
+                        Verified
+                      </span>
+                    }
+                  </div>
+                  @if (review.title) {
+                    <h3 class="mt-2 font-display text-xl text-forest">{{ review.title }}</h3>
+                  }
+                </div>
+                <time class="text-xs text-muted" [attr.datetime]="review.createdAt">
+                  {{ review.createdAt | date: 'mediumDate' }}
+                </time>
+              </div>
+
+              <p class="mt-3 whitespace-pre-line text-sm leading-7 text-muted">{{ review.body }}</p>
+
+              <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <p class="text-xs text-muted">
+                  {{ review.authorName }}
+                  @if (review.sellerStoreName) {
+                    <span>· Sold by {{ review.sellerStoreName }}</span>
+                  }
+                </p>
+                <div class="flex items-center gap-2 text-xs">
+                  @if (review.id !== viewer().reviewId) {
+                    <button
+                      type="button"
+                      (click)="vote(review, 1)"
+                      class="inline-flex items-center gap-1 rounded-chip border px-2.5 py-1.5 transition-colors"
+                      [class]="
+                        review.myVote === 1
+                          ? 'border-forest bg-forest text-white'
+                          : 'border-hairline bg-canvas text-muted hover:text-forest'
+                      "
+                      [attr.aria-pressed]="review.myVote === 1"
+                    >
+                      <span class="material-symbols-outlined text-[15px]">thumb_up</span>
+                      {{ review.helpfulCount }}
+                    </button>
+                    <button
+                      type="button"
+                      (click)="vote(review, -1)"
+                      class="inline-flex items-center gap-1 rounded-chip border px-2.5 py-1.5 transition-colors"
+                      [class]="
+                        review.myVote === -1
+                          ? 'border-terracotta bg-terracotta text-white'
+                          : 'border-hairline bg-canvas text-muted hover:text-terracotta'
+                      "
+                      [attr.aria-pressed]="review.myVote === -1"
+                    >
+                      <span class="material-symbols-outlined text-[15px]">thumb_down</span>
+                      {{ review.unhelpfulCount }}
+                    </button>
+                  } @else {
+                    <span class="text-muted">Your review</span>
+                  }
+                </div>
+              </div>
+
+              @if (review.sellerReply) {
+                <div class="mt-4 rounded-card border-l-2 border-citrus bg-canvas px-4 py-3">
+                  <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-forest">
+                    Reply from {{ review.sellerStoreName || 'the seller' }}
+                  </p>
+                  <p class="mt-1.5 whitespace-pre-line text-sm leading-6 text-muted">
+                    {{ review.sellerReply }}
+                  </p>
+                </div>
+              }
+            </article>
+          }
+        </div>
+
+        @if (meta().totalPages > 1) {
+          <div class="mt-6 flex items-center justify-between text-sm">
+            <button
+              type="button"
+              (click)="goToPage(meta().page - 1)"
+              [disabled]="meta().page <= 1"
+              class="rounded-control border border-hairline bg-surface px-4 py-2 font-semibold text-forest disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <span class="text-xs text-muted"
+              >Page {{ meta().page }} of {{ meta().totalPages }}</span
+            >
+            <button
+              type="button"
+              (click)="goToPage(meta().page + 1)"
+              [disabled]="meta().page >= meta().totalPages"
+              class="rounded-control border border-hairline bg-surface px-4 py-2 font-semibold text-forest disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        }
+      }
+
+      @if (formError() && auth.isAuthenticated()) {
+        <p class="mt-4 text-sm text-terracotta">{{ formError() }}</p>
+      }
+    </div>
+  </div>
+</section>

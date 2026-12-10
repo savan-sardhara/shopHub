@@ -1,0 +1,209 @@
+<section class="mx-auto max-w-[1240px] px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+  <div class="flex flex-wrap items-end justify-between gap-5">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">Operations</p>
+      <h1 class="mt-3 font-display text-4xl text-forest sm:text-5xl">Orders</h1>
+      <p class="mt-3 max-w-2xl text-sm leading-6 text-muted">
+        See every order that contains your products, move it through fulfilment and keep customers
+        informed.
+      </p>
+    </div>
+    <a
+      routerLink="/seller/products"
+      class="rounded-control border border-hairline bg-surface px-4 py-2.5 text-sm font-semibold text-forest hover:border-forest/30"
+      >Manage products</a
+    >
+  </div>
+
+  @if (stats.value(); as summary) {
+    <div class="mt-8 grid gap-3 sm:grid-cols-3">
+      <article class="rounded-panel border border-hairline bg-surface p-5">
+        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Open orders</p>
+        <p class="mt-2 font-display text-4xl tabular-nums text-forest">{{ summary.openOrders }}</p>
+        <p class="mt-1 text-xs text-muted">{{ summary.openValuePaise | price }} in fulfilment</p>
+      </article>
+      <article class="rounded-panel border border-hairline bg-surface p-5">
+        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Paid sales</p>
+        <p class="mt-2 font-display text-4xl tabular-nums text-forest">
+          {{ summary.salesPaise | price }}
+        </p>
+        <p class="mt-1 text-xs text-muted">{{ summary.totalOrders }} orders all time</p>
+      </article>
+      <article class="rounded-panel border border-hairline bg-surface p-5">
+        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Refunds</p>
+        <p
+          class="mt-2 font-display text-4xl tabular-nums"
+          [class]="summary.pendingRefunds > 0 ? 'text-terracotta' : 'text-forest'"
+        >
+          {{ summary.pendingRefunds }}
+        </p>
+        <p class="mt-1 text-xs text-muted">
+          {{ summary.refundedPaise | price }} refunded to customers
+        </p>
+      </article>
+    </div>
+  }
+
+  <div
+    class="mt-8 flex flex-col gap-3 rounded-panel border border-hairline bg-surface p-4 sm:flex-row sm:items-center"
+  >
+    <div class="flex flex-1 items-center gap-2">
+      <label for="order-search" class="sr-only">Search orders</label>
+      <span class="material-symbols-outlined text-[20px] text-muted">search</span>
+      <input
+        id="order-search"
+        type="search"
+        placeholder="Search order, customer or email"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+        (keydown.enter)="search()"
+        class="min-w-0 flex-1 bg-transparent py-2 text-sm text-ink outline-none placeholder:text-muted"
+      />
+    </div>
+    <div class="flex gap-2">
+      <label for="order-status" class="sr-only">Order status</label>
+      <select
+        id="order-status"
+        [value]="status() ?? ''"
+        (change)="selectStatus($any($event.target).value)"
+        class="rounded-control border border-hairline bg-canvas px-3 py-2 text-sm text-forest outline-none focus:border-forest"
+      >
+        @for (option of statusOptions; track option.label) {
+          <option [value]="option.value ?? ''">{{ option.label }}</option>
+        }
+      </select>
+      <button
+        type="button"
+        (click)="search()"
+        class="rounded-control bg-forest px-4 py-2 text-sm font-semibold text-white hover:bg-forest-soft"
+      >
+        Search
+      </button>
+    </div>
+  </div>
+
+  @if (isLoading() && !orders.value().items.length) {
+    <div class="mt-5 space-y-3">
+      @for (index of [1, 2, 3]; track index) {
+        <div class="h-36 animate-pulse rounded-panel bg-surface"></div>
+      }
+    </div>
+  } @else if (orders.status() === 'error') {
+    <div class="mt-5 rounded-panel border border-hairline bg-surface p-8">
+      <h2 class="font-display text-3xl text-forest">Orders could not be loaded</h2>
+      <p class="mt-2 text-sm text-muted">Check your connection and try again.</p>
+      <button
+        type="button"
+        (click)="orders.reload()"
+        class="mt-5 rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white"
+      >
+        Retry
+      </button>
+    </div>
+  } @else if (orders.value().items.length === 0) {
+    <div class="mt-5 rounded-panel border border-hairline bg-surface px-6 py-14 text-center">
+      <span class="material-symbols-outlined text-4xl text-forest">receipt_long</span>
+      <h2 class="mt-4 font-display text-3xl text-forest">No orders here yet</h2>
+      <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">
+        Orders appear when a customer buys one of your products. Try a different search or publish
+        more pieces to your store.
+      </p>
+      <a
+        routerLink="/seller/products/new"
+        class="mt-6 inline-flex rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white"
+        >Add a product</a
+      >
+    </div>
+  } @else {
+    <div class="mt-5 space-y-3">
+      @for (order of orders.value().items; track order.id) {
+        <a
+          [routerLink]="['/seller/orders', order.id]"
+          class="group block rounded-panel border border-hairline bg-surface p-4 transition-colors hover:border-forest/25 sm:p-5"
+        >
+          <div class="flex flex-wrap items-start gap-4">
+            <div class="h-16 w-16 shrink-0 overflow-hidden rounded-control bg-canvas">
+              @if (order.preview.imageUrl) {
+                <img
+                  [src]="order.preview.imageUrl"
+                  [alt]="order.preview.title || 'Order item'"
+                  class="h-full w-full object-cover"
+                />
+              } @else {
+                <span class="flex h-full w-full items-center justify-center text-muted">
+                  <span class="material-symbols-outlined">inventory_2</span>
+                </span>
+              }
+            </div>
+
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <p class="font-mono text-xs font-semibold text-muted">{{ order.orderNumber }}</p>
+                <span
+                  class="rounded-chip px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em]"
+                  [class]="orderStatusTone(order.status)"
+                  >{{ orderStatusLabel(order.status) }}</span
+                >
+                <span
+                  class="rounded-chip px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em]"
+                  [class]="paymentStatusTone(order.paymentStatus)"
+                  >{{ paymentStatusLabel(order.paymentStatus) }}</span
+                >
+              </div>
+              <p class="mt-2 truncate text-sm font-semibold text-forest">
+                {{ order.preview.title || 'Order items' }}
+              </p>
+              <p class="mt-1 text-xs text-muted">
+                {{ order.customerName || 'Customer' }} ·
+                {{ order.placedAt | date: 'd MMM yyyy, h:mm a' }}
+                @if (!order.isFullyOwned) {
+                  · Part of a multi-seller order
+                }
+              </p>
+            </div>
+
+            <div class="text-right">
+              <p class="text-xs font-semibold uppercase tracking-[0.1em] text-muted">Your items</p>
+              <p class="mt-1 font-display text-2xl tabular-nums text-forest">
+                {{ order.sellerSubtotalPaise | price }}
+              </p>
+              <p class="mt-1 text-xs text-muted">
+                {{ order.sellerItemCount }} item{{ order.sellerItemCount === 1 ? '' : 's' }}
+              </p>
+            </div>
+            <span
+              class="material-symbols-outlined self-center text-muted transition-transform group-hover:translate-x-0.5"
+              >chevron_right</span
+            >
+          </div>
+        </a>
+      }
+    </div>
+
+    @if (meta().totalPages > 1) {
+      <div class="mt-6 flex items-center justify-between gap-4">
+        <p class="text-sm text-muted">
+          Page {{ meta().page }} of {{ meta().totalPages }} · {{ meta().total }} orders
+        </p>
+        <div class="flex gap-2">
+          <button
+            type="button"
+            (click)="previousPage()"
+            [disabled]="meta().page <= 1"
+            class="rounded-control border border-hairline bg-surface px-4 py-2 text-sm font-semibold text-forest disabled:opacity-40"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            (click)="nextPage()"
+            [disabled]="meta().page >= meta().totalPages"
+            class="rounded-control border border-hairline bg-surface px-4 py-2 text-sm font-semibold text-forest disabled:opacity-40"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  }
+</section>

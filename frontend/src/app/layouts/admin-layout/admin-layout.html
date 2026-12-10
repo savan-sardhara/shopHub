@@ -7,7 +7,25 @@
         ShopHub <span class="text-citrus">Admin</span>
       </a>
       <nav class="flex items-center gap-6 text-sm font-medium text-canvas/70" aria-label="Admin">
-        <a routerLink="/admin" class="transition-colors hover:text-white">Seller applications</a>
+        <a
+          routerLink="/admin"
+          routerLinkActive="text-white"
+          [routerLinkActiveOptions]="{ exact: true }"
+          class="transition-colors hover:text-white"
+          >Seller applications</a
+        >
+        <a
+          routerLink="/admin/reviews"
+          routerLinkActive="text-white"
+          class="transition-colors hover:text-white"
+          >Reviews</a
+        >
+        <a
+          routerLink="/admin/returns"
+          routerLinkActive="text-white"
+          class="transition-colors hover:text-white"
+          >Returns</a
+        >
         <a routerLink="/shop" class="transition-colors hover:text-white">Storefront</a>
         <a routerLink="/account" class="transition-colors hover:text-white">Account</a>
       </nav>

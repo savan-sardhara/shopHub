@@ -58,7 +58,13 @@ const createUser = async (
 };
 
 const updateUser = async (id, fields, client = null) => {
-  const columnMap = { fullName: 'full_name', phone: 'phone', role: 'role', status: 'status' };
+  const columnMap = {
+    fullName: 'full_name',
+    email: 'email',
+    phone: 'phone',
+    role: 'role',
+    status: 'status',
+  };
   const entries = Object.entries(fields).filter(
     ([key, value]) => columnMap[key] && value !== undefined,
   );

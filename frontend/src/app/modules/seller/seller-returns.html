@@ -1,0 +1,242 @@
+<section class="mx-auto max-w-[1240px] px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+  <div class="flex flex-wrap items-end justify-between gap-5">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">After care</p>
+      <h1 class="mt-3 font-display text-4xl text-forest sm:text-5xl">Returns</h1>
+      <p class="mt-3 max-w-2xl text-sm leading-6 text-muted">
+        Review return requests, approve or decline with a note, then refund the customer through the
+        original payment method.
+      </p>
+    </div>
+    <a
+      routerLink="/seller/orders"
+      class="rounded-control border border-hairline bg-surface px-4 py-2.5 text-sm font-semibold text-forest hover:border-forest/30"
+      >View orders</a
+    >
+  </div>
+
+  <div
+    class="mt-8 flex flex-col gap-3 rounded-panel border border-hairline bg-surface p-4 sm:flex-row sm:items-center"
+  >
+    <div class="flex flex-1 items-center gap-2">
+      <label for="return-search" class="sr-only">Search returns</label>
+      <span class="material-symbols-outlined text-[20px] text-muted">search</span>
+      <input
+        id="return-search"
+        type="search"
+        placeholder="Search return, order, product or customer"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+        (keydown.enter)="search()"
+        class="min-w-0 flex-1 bg-transparent py-2 text-sm text-ink outline-none placeholder:text-muted"
+      />
+    </div>
+    <div class="flex gap-2">
+      <label for="return-status" class="sr-only">Return status</label>
+      <select
+        id="return-status"
+        [value]="status() ?? ''"
+        (change)="selectStatus($any($event.target).value)"
+        class="rounded-control border border-hairline bg-canvas px-3 py-2 text-sm text-forest outline-none focus:border-forest"
+      >
+        @for (option of statusOptions; track option.label) {
+          <option [value]="option.value ?? ''">{{ option.label }}</option>
+        }
+      </select>
+      <button
+        type="button"
+        (click)="search()"
+        class="rounded-control bg-forest px-4 py-2 text-sm font-semibold text-white hover:bg-forest-soft"
+      >
+        Search
+      </button>
+    </div>
+  </div>
+
+  @if (message()) {
+    <p
+      class="mt-4 flex items-center gap-2 rounded-card border border-forest/20 bg-forest/5 px-4 py-3 text-sm text-forest"
+    >
+      <span class="material-symbols-outlined text-[18px]">check_circle</span>
+      {{ message() }}
+    </p>
+  }
+  @if (error()) {
+    <p
+      class="mt-4 flex items-center gap-2 rounded-card border border-terracotta/20 bg-terracotta/5 px-4 py-3 text-sm text-terracotta"
+    >
+      <span class="material-symbols-outlined text-[18px]">error</span>
+      {{ error() }}
+    </p>
+  }
+
+  @if (isLoading() && !returns.value().items.length) {
+    <div class="mt-5 space-y-3">
+      @for (index of [1, 2, 3]; track index) {
+        <div class="h-52 animate-pulse rounded-panel bg-surface"></div>
+      }
+    </div>
+  } @else if (returns.status() === 'error') {
+    <div class="mt-5 rounded-panel border border-hairline bg-surface p-8">
+      <h2 class="font-display text-3xl text-forest">Returns could not be loaded</h2>
+      <p class="mt-2 text-sm text-muted">Check your connection and try again.</p>
+      <button
+        type="button"
+        (click)="returns.reload()"
+        class="mt-5 rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white"
+      >
+        Retry
+      </button>
+    </div>
+  } @else if (!returns.value().items.length) {
+    <div class="mt-5 rounded-panel border border-hairline bg-surface px-6 py-14 text-center">
+      <span class="material-symbols-outlined text-4xl text-forest">assignment_return</span>
+      <h2 class="mt-4 font-display text-3xl text-forest">No return requests</h2>
+      <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">
+        Requests appear after a customer asks to return a delivered item. Try another search or
+        status.
+      </p>
+    </div>
+  } @else {
+    <div class="mt-5 space-y-4">
+      @for (item of returns.value().items; track item.id) {
+        <article class="rounded-panel border border-hairline bg-surface p-5 sm:p-6">
+          <div class="flex flex-wrap items-start gap-4">
+            @if (item.product.imageUrl) {
+              <a
+                [routerLink]="['/product', item.product.slug]"
+                class="h-16 w-16 shrink-0 overflow-hidden rounded-control bg-canvas"
+              >
+                <img
+                  [src]="item.product.imageUrl"
+                  [alt]="item.product.title || 'Returned item'"
+                  class="h-full w-full object-cover"
+                />
+              </a>
+            }
+
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <p class="font-mono text-xs font-semibold text-muted">{{ item.returnNumber }}</p>
+                <span
+                  class="rounded-chip px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em]"
+                  [class]="statusTone(item.status)"
+                  >{{ item.status }}</span
+                >
+                <a
+                  [routerLink]="['/seller/orders', item.orderId]"
+                  class="text-xs font-semibold text-forest underline-offset-4 hover:underline"
+                  >{{ item.orderNumber }}</a
+                >
+              </div>
+              <a
+                [routerLink]="['/product', item.product.slug]"
+                class="mt-2 block truncate text-sm font-semibold text-forest hover:underline"
+                >{{ item.product.title || 'Returned item' }}</a
+              >
+              <p class="mt-1 text-xs text-muted">
+                {{ item.customerName || 'Customer' }} · {{ item.quantity }} of
+                {{ item.orderedQuantity }} units · Requested
+                {{ item.requestedAt | date: 'd MMM yyyy, h:mm a' }}
+              </p>
+
+              <div class="mt-4 rounded-card bg-canvas px-4 py-3">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+                  Customer reason
+                </p>
+                <p class="mt-1 text-sm font-semibold text-forest">{{ item.reason }}</p>
+                @if (item.comment) {
+                  <p class="mt-1.5 whitespace-pre-line text-sm leading-6 text-muted">
+                    {{ item.comment }}
+                  </p>
+                }
+              </div>
+
+              @if (item.resolutionNote) {
+                <p class="mt-3 text-sm text-muted">
+                  <span class="font-semibold text-forest">Your note:</span>
+                  {{ item.resolutionNote }}
+                </p>
+              }
+            </div>
+
+            <div class="w-full shrink-0 sm:w-52">
+              <div class="rounded-card border border-hairline bg-canvas px-4 py-3 text-right">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+                  Refund
+                </p>
+                <p class="mt-1 font-display text-2xl tabular-nums text-forest">
+                  {{ money(item.refundAmountPaise) }}
+                </p>
+                <p class="mt-1 text-[11px] text-muted">Original payment method</p>
+              </div>
+
+              <div class="mt-3 flex flex-col gap-2">
+                @if (item.status === 'requested') {
+                  <button
+                    type="button"
+                    (click)="approve(item)"
+                    [disabled]="actionId() === item.id"
+                    class="rounded-control bg-forest px-4 py-2.5 text-sm font-semibold text-white hover:bg-forest-soft disabled:opacity-60"
+                  >
+                    {{ actionId() === item.id ? 'Saving…' : 'Approve return' }}
+                  </button>
+                  <button
+                    type="button"
+                    (click)="reject(item)"
+                    [disabled]="actionId() === item.id"
+                    class="rounded-control border border-hairline bg-surface px-4 py-2.5 text-sm font-semibold text-terracotta hover:border-terracotta/30 disabled:opacity-60"
+                  >
+                    Decline
+                  </button>
+                } @else if (item.status === 'approved') {
+                  <button
+                    type="button"
+                    (click)="refund(item)"
+                    [disabled]="actionId() === item.id"
+                    class="rounded-control bg-citrus px-4 py-2.5 text-sm font-semibold text-forest hover:bg-citrus/85 disabled:opacity-60"
+                  >
+                    {{ actionId() === item.id ? 'Refunding…' : 'Refund customer' }}
+                  </button>
+                } @else if (item.status === 'refunded') {
+                  <p class="flex items-center justify-end gap-1.5 text-xs text-muted">
+                    <span class="material-symbols-outlined text-[16px] text-forest"
+                      >check_circle</span
+                    >
+                    Refunded {{ item.refundedAt | date: 'd MMM yyyy' }}
+                  </p>
+                }
+              </div>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+
+    @if (meta().totalPages > 1) {
+      <div class="mt-6 flex items-center justify-between gap-4">
+        <p class="text-sm text-muted">
+          Page {{ meta().page }} of {{ meta().totalPages }} · {{ meta().total }} returns
+        </p>
+        <div class="flex gap-2">
+          <button
+            type="button"
+            (click)="previousPage()"
+            [disabled]="meta().page <= 1"
+            class="rounded-control border border-hairline bg-surface px-4 py-2 text-sm font-semibold text-forest disabled:opacity-40"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            (click)="nextPage()"
+            [disabled]="meta().page >= meta().totalPages"
+            class="rounded-control border border-hairline bg-surface px-4 py-2 text-sm font-semibold text-forest disabled:opacity-40"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  }
+</section>

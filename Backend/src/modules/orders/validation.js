@@ -2,6 +2,7 @@ const { z } = require('zod');
 
 const createOrderBody = z.object({
   addressId: z.string().uuid('must be a valid address id'),
+  itemIds: z.array(z.string().uuid('must be a valid bag item id')).max(50).optional(),
 });
 
 const cancelOrderBody = z

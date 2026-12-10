@@ -6,6 +6,8 @@ import { firstValueFrom, finalize } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { Address } from '../../core/models/identity.models';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { WishlistService } from '../../core/wishlist/wishlist.service';
+import { ConfirmDialogService } from '../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { AccountService } from './account.service';
 
 @Component({
@@ -18,9 +20,16 @@ export class AccountPage {
   private readonly account = inject(AccountService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly dialog = inject(ConfirmDialogService);
+  protected readonly wishlist = inject(WishlistService);
 
   protected readonly user = this.auth.user;
   protected readonly sellerProfile = computed(() => this.user()?.sellerProfile ?? null);
+  protected readonly roleLabel = computed(() => {
+    const role = this.user()?.role;
+    return role ? role.charAt(0).toUpperCase() + role.slice(1) : '';
+  });
+  protected readonly editingProfile = signal(false);
   protected readonly showAddressForm = signal(false);
   protected readonly editingAddressId = signal<string | null>(null);
   protected readonly savingProfile = signal(false);
@@ -32,6 +41,7 @@ export class AccountPage {
 
   protected readonly profileForm = this.fb.nonNullable.group({
     fullName: [this.user()?.fullName ?? '', [Validators.required, Validators.minLength(2)]],
+    email: [this.user()?.email ?? '', [Validators.required, Validators.email]],
     phone: [this.user()?.phone ?? ''],
   });
 
@@ -55,6 +65,29 @@ export class AccountPage {
     inject(Title).setTitle('Your account · ShopHub');
   }
 
+  protected startProfileEdit(): void {
+    const user = this.user();
+    this.profileMessage.set('');
+    this.profileError.set('');
+    this.profileForm.reset({
+      fullName: user?.fullName ?? '',
+      email: user?.email ?? '',
+      phone: user?.phone ?? '',
+    });
+    this.editingProfile.set(true);
+  }
+
+  protected cancelProfileEdit(): void {
+    const user = this.user();
+    this.profileForm.reset({
+      fullName: user?.fullName ?? '',
+      email: user?.email ?? '',
+      phone: user?.phone ?? '',
+    });
+    this.editingProfile.set(false);
+    this.profileError.set('');
+  }
+
   protected saveProfile(): void {
     this.profileMessage.set('');
     this.profileError.set('');
@@ -69,12 +102,19 @@ export class AccountPage {
     this.account
       .updateProfile({
         fullName: value.fullName,
+        email: value.email.trim().toLowerCase(),
         phone: value.phone.trim() || null,
       })
       .pipe(finalize(() => this.savingProfile.set(false)))
       .subscribe({
         next: (user) => {
           this.auth.setUser(user);
+          this.profileForm.reset({
+            fullName: user.fullName,
+            email: user.email,
+            phone: user.phone ?? '',
+          });
+          this.editingProfile.set(false);
           this.profileMessage.set('Profile updated.');
         },
         error: (error: unknown) => {
@@ -178,8 +218,14 @@ export class AccountPage {
     });
   }
 
-  protected deleteAddress(address: Address): void {
-    const confirmed = window.confirm(`Remove the ${address.label} address?`);
+  protected async deleteAddress(address: Address): Promise<void> {
+    const confirmed = await this.dialog.confirm({
+      title: `Remove ${address.label}?`,
+      message: 'This address will be removed from your saved addresses.',
+      confirmLabel: 'Remove address',
+      cancelLabel: 'Keep address',
+      tone: 'danger',
+    });
     if (!confirmed) {
       return;
     }

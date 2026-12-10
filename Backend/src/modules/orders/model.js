@@ -240,6 +240,18 @@ const markOrderRefunded = async (orderId, client) => {
   return result.rows[0] || null;
 };
 
+const markOrderPaymentRefunded = async (orderId, client) => {
+  const result = await run(
+    client,
+    `UPDATE orders
+     SET payment_status = 'refunded', updated_at = now()
+     WHERE id = $1
+     RETURNING ${orderRowColumns}`,
+    [orderId],
+  );
+  return result.rows[0] || null;
+};
+
 const findOrderItems = async (orderId, client = null) => {
   const result = await run(
     client,
@@ -299,4 +311,5 @@ module.exports = {
   markOrderPendingPayment,
   markOrderCancelled,
   markOrderRefunded,
+  markOrderPaymentRefunded,
 };

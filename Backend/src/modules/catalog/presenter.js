@@ -111,6 +111,8 @@ const presentProductSummary = (row) => ({
   stockQuantity: Number(row.stock_quantity),
   isFeatured: Boolean(row.is_featured),
   primaryImageUrl: row.primary_image_key ? getPublicUrl(row.primary_image_key) : null,
+  ratingAverage: Number(row.rating_average || 0),
+  reviewCount: Number(row.review_count || 0),
   attributes: toAttributes(row.attributes),
   createdAt: toIsoString(row.created_at),
 });
