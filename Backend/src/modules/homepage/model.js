@@ -1,9 +1,7 @@
-const { query } = require("../../config/db");
+const { query } = require('../../config/db');
 
 const getSettings = async () => {
-  const result = await query(
-    "SELECT config, updated_at FROM homepage_settings WHERE id = true",
-  );
+  const result = await query('SELECT config, updated_at FROM homepage_settings WHERE id = true');
   return result.rows[0] || null;
 };
 

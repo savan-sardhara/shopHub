@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { ApiSuccess, PaginationMeta } from '../../core/models/api.models';
@@ -78,9 +78,22 @@ export interface AdminCategoryInput {
   name?: string;
   slug?: string;
   description?: string | null;
-  imageUrl?: string | null;
+  imageKey?: string | null;
   position?: number;
   isActive?: boolean;
+}
+
+export interface AdminImageUploadRequest {
+  filename: string;
+  contentType: string;
+  size: number;
+}
+
+export interface AdminImageUpload {
+  key: string;
+  url: string;
+  publicUrl: string;
+  expiresIn: number;
 }
 
 export type AdminProductStatus = 'draft' | 'active' | 'archived';
@@ -178,6 +191,35 @@ export class AdminService {
         input,
       )
       .pipe(map((response) => response.data.category));
+  }
+
+  presignCategoryImage(request: AdminImageUploadRequest): Observable<AdminImageUpload> {
+    return this.presignImage(request, 'category');
+  }
+
+  presignHomepageImage(request: AdminImageUploadRequest): Observable<AdminImageUpload> {
+    return this.presignImage(request, 'homepage');
+  }
+
+  uploadImage(upload: AdminImageUpload, file: File): Observable<void> {
+    return this.http
+      .put(upload.url, file, {
+        headers: new HttpHeaders({ 'Content-Type': file.type }),
+        responseType: 'text',
+      })
+      .pipe(map(() => undefined));
+  }
+
+  private presignImage(
+    request: AdminImageUploadRequest,
+    usage: 'category' | 'homepage',
+  ): Observable<AdminImageUpload> {
+    return this.http
+      .post<ApiSuccess<{ upload: AdminImageUpload }>>(`${this.baseUrl}/admin/uploads`, {
+        ...request,
+        usage,
+      })
+      .pipe(map((response) => response.data.upload));
   }
 
   listProducts(filters: AdminProductFilters = {}): Observable<AdminProductListResult> {

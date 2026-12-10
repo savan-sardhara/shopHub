@@ -10,7 +10,11 @@ const router = Router();
 
 router.use(authenticate, authorize('seller'));
 
-router.get('/reviews', validate({ query: sellerReviewListQuery }), asyncHandler(controller.listSellerReviews));
+router.get(
+  '/reviews',
+  validate({ query: sellerReviewListQuery }),
+  asyncHandler(controller.listSellerReviews),
+);
 router.get('/reviews/stats', asyncHandler(controller.sellerStats));
 router.post(
   '/reviews/:id/reply',

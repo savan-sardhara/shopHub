@@ -1,7 +1,6 @@
-const { query } = require("../../config/db");
+const { query } = require('../../config/db');
 
-const run = (client, text, params) =>
-  client ? client.query(text, params) : query(text, params);
+const run = (client, text, params) => (client ? client.query(text, params) : query(text, params));
 
 const categoryColumns = `
   c.id,
@@ -10,7 +9,6 @@ const categoryColumns = `
   c.slug,
   c.description,
   c.image_key,
-  c.image_url,
   c.position,
   (
     SELECT count(*)::int
@@ -61,16 +59,16 @@ const productDetailColumns = `
 `;
 
 const sortClauses = {
-  featured: "p.is_featured DESC, p.created_at DESC, p.title ASC",
-  newest: "p.created_at DESC, p.title ASC",
-  price_asc: "p.price_paise ASC, p.title ASC",
-  price_desc: "p.price_paise DESC, p.title ASC",
-  name: "p.title ASC",
+  featured: 'p.is_featured DESC, p.created_at DESC, p.title ASC',
+  newest: 'p.created_at DESC, p.title ASC',
+  price_asc: 'p.price_paise ASC, p.title ASC',
+  price_desc: 'p.price_paise DESC, p.title ASC',
+  name: 'p.title ASC',
 };
 
 const buildProductFilters = (filters) => {
   const params = [];
-  const clauses = ["p.status = 'active'", "c.is_active = true"];
+  const clauses = ["p.status = 'active'", 'c.is_active = true'];
 
   if (filters.category) {
     params.push(filters.category);
@@ -100,7 +98,7 @@ const buildProductFilters = (filters) => {
     clauses.push(`p.is_featured = $${params.length}`);
   }
 
-  return { where: `WHERE ${clauses.join(" AND ")}`, params };
+  return { where: `WHERE ${clauses.join(' AND ')}`, params };
 };
 
 const findCategories = async () => {
@@ -147,10 +145,7 @@ const findProducts = async (filters) => {
     params,
   );
 
-  const [rowsResult, totalResult] = await Promise.all([
-    rowsPromise,
-    totalPromise,
-  ]);
+  const [rowsResult, totalResult] = await Promise.all([rowsPromise, totalPromise]);
   return { rows: rowsResult.rows, total: totalResult.rows[0].total };
 };
 

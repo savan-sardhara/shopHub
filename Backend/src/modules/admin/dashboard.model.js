@@ -1,18 +1,12 @@
-const { query } = require("../../config/db");
+const { query } = require('../../config/db');
 
 const getDashboardMetrics = async (days) => {
   const params = [days];
 
-  const [
-    trafficResult,
-    orderResult,
-    sellerResult,
-    catalogResult,
-    seriesResult,
-    topProductsResult,
-  ] = await Promise.all([
-    query(
-      `SELECT
+  const [trafficResult, orderResult, sellerResult, catalogResult, seriesResult, topProductsResult] =
+    await Promise.all([
+      query(
+        `SELECT
          count(DISTINCT visitor_id) FILTER (WHERE event_type = 'page_view')::int AS visitors,
          count(DISTINCT session_id) FILTER (WHERE event_type = 'page_view')::int AS sessions,
          count(*) FILTER (WHERE event_type = 'page_view')::int AS page_views,
@@ -20,10 +14,10 @@ const getDashboardMetrics = async (days) => {
          count(*) FILTER (WHERE event_type = 'register')::int AS signups
        FROM analytics_events
        WHERE occurred_at >= now() - ($1::int * interval '1 day')`,
-      params,
-    ),
-    query(
-      `SELECT
+        params,
+      ),
+      query(
+        `SELECT
          count(*)::int AS orders,
          count(*) FILTER (
            WHERE payment_status = 'paid' AND status <> 'cancelled'
@@ -36,25 +30,25 @@ const getDashboardMetrics = async (days) => {
          )::bigint AS gmv_paise
        FROM orders
        WHERE created_at >= now() - ($1::int * interval '1 day')`,
-      params,
-    ),
-    query(
-      `SELECT
+        params,
+      ),
+      query(
+        `SELECT
          count(*) FILTER (WHERE status = 'approved')::int AS active_sellers,
          count(*) FILTER (WHERE status = 'pending')::int AS pending_sellers
        FROM seller_profiles`,
-    ),
-    query(
-      `SELECT
+      ),
+      query(
+        `SELECT
          count(*) FILTER (WHERE status = 'active')::int AS active_products,
          count(*) FILTER (
            WHERE status = 'active' AND is_featured = true
          )::int AS featured_products,
          (SELECT count(*)::int FROM categories WHERE is_active = true) AS active_categories
        FROM products`,
-    ),
-    query(
-      `WITH days AS (
+      ),
+      query(
+        `WITH days AS (
          SELECT generate_series(
            (now() AT TIME ZONE 'Asia/Kolkata')::date - ($1::int - 1),
            (now() AT TIME ZONE 'Asia/Kolkata')::date,
@@ -104,10 +98,10 @@ const getDashboardMetrics = async (days) => {
        LEFT JOIN traffic t ON t.day = d.day
        LEFT JOIN sales s ON s.day = d.day
        ORDER BY d.day ASC`,
-      params,
-    ),
-    query(
-      `SELECT
+        params,
+      ),
+      query(
+        `SELECT
          oi.product_slug AS slug,
          oi.title,
          oi.image_key,
@@ -121,9 +115,9 @@ const getDashboardMetrics = async (days) => {
        GROUP BY oi.product_slug, oi.title, oi.image_key
        ORDER BY revenue_paise DESC, units DESC
        LIMIT 5`,
-      params,
-    ),
-  ]);
+        params,
+      ),
+    ]);
 
   return {
     traffic: trafficResult.rows[0],

@@ -52,7 +52,9 @@ const createReturn = async ({ userId, orderId, input }) =>
 
     const existing = await model.findExistingReturnForItem(item.order_item_id, client);
     if (existing) {
-      throw ApiError.conflict(`A return request already exists for this item (${existing.return_number})`);
+      throw ApiError.conflict(
+        `A return request already exists for this item (${existing.return_number})`,
+      );
     }
 
     const quantity = Number(item.quantity);
@@ -83,7 +85,7 @@ const createReturn = async ({ userId, orderId, input }) =>
     return presentReturn(row);
   });
 
-const applyStatus = async ({ returnId, sellerId = null, input }, client) => {
+const applyStatus = async ({ returnId, sellerId, input }, client) => {
   const request = await model.findReturnForUpdate({ returnId, sellerId }, client);
   if (!request) {
     throw ApiError.notFound('Return request not found');
@@ -117,10 +119,7 @@ const updateSellerStatus = async (userId, returnId, input) =>
     return applyStatus({ returnId, sellerId: seller.id, input }, client);
   });
 
-const updateAdminStatus = async (returnId, input) =>
-  withTransaction((client) => applyStatus({ returnId, input }, client));
-
-const refundReturn = async ({ userId = null, returnId, sellerId = null }) =>
+const refundReturn = async ({ userId, returnId, sellerId }) =>
   withTransaction(async (client) => {
     const request = await model.findReturnForUpdate({ returnId, sellerId }, client);
     if (!request) {
@@ -198,9 +197,6 @@ const refundSellerReturn = async (userId, returnId) => {
   return refundReturn({ userId, returnId, sellerId: seller.id });
 };
 
-const refundAdminReturn = async (userId, returnId) =>
-  refundReturn({ userId, returnId });
-
 const listSellerReturns = async (userId, filters) => {
   const seller = await requireApprovedSeller(userId);
   const { rows, total } = await model.listReturns({
@@ -217,27 +213,10 @@ const listSellerReturns = async (userId, filters) => {
   };
 };
 
-const listAdminReturns = async (filters) => {
-  const { rows, total } = await model.listReturns({
-    status: filters.status,
-    q: filters.q,
-    limit: filters.limit,
-    offset: (filters.page - 1) * filters.limit,
-  });
-
-  return {
-    items: rows.map(presentReturn),
-    meta: buildMeta({ page: filters.page, limit: filters.limit, total }),
-  };
-};
-
 module.exports = {
   getOrderReturns,
   createReturn,
   updateSellerStatus,
-  updateAdminStatus,
   refundSellerReturn,
-  refundAdminReturn,
   listSellerReturns,
-  listAdminReturns,
 };

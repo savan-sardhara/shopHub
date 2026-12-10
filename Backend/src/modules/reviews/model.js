@@ -185,11 +185,10 @@ const findReviewForVote = async (reviewId, client = null) => {
 };
 
 const removeVote = async (reviewId, userId, client = null) => {
-  await run(
-    client,
-    'DELETE FROM review_votes WHERE review_id = $1 AND user_id = $2',
-    [reviewId, userId],
-  );
+  await run(client, 'DELETE FROM review_votes WHERE review_id = $1 AND user_id = $2', [
+    reviewId,
+    userId,
+  ]);
 };
 
 const upsertVote = async ({ id, reviewId, userId, vote }, client = null) => {
@@ -318,83 +317,6 @@ const getSellerReviewStats = async (sellerId, client = null) => {
   return result.rows[0];
 };
 
-const buildAdminReviewFilters = (filters) => {
-  const params = [];
-  const clauses = [];
-
-  if (filters.status) {
-    params.push(filters.status);
-    clauses.push(`r.status = $${params.length}`);
-  }
-  if (filters.q) {
-    params.push(`%${filters.q}%`);
-    const index = params.length;
-    clauses.push(
-      `(oi.title ILIKE $${index} OR u.full_name ILIKE $${index} OR u.email ILIKE $${index} OR o.order_number ILIKE $${index})`,
-    );
-  }
-
-  return { params, where: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '' };
-};
-
-const listAdminReviews = async ({ status, q, limit, offset }) => {
-  const { params, where } = buildAdminReviewFilters({ status, q });
-  const limitIndex = params.length + 1;
-  const offsetIndex = params.length + 2;
-
-  const rowsPromise = run(
-    null,
-    `SELECT ${sellerReviewColumns}
-     FROM product_reviews r
-     JOIN products p ON p.id = r.product_id
-     JOIN users u ON u.id = r.user_id
-     LEFT JOIN seller_profiles sp ON sp.id = p.seller_id
-     LEFT JOIN order_items oi ON oi.id = r.order_item_id
-     LEFT JOIN orders o ON o.id = oi.order_id
-     ${voteTotalsJoin}
-     ${where}
-     ORDER BY r.created_at DESC, r.id DESC
-     LIMIT $${limitIndex} OFFSET $${offsetIndex}`,
-    [...params, limit, offset],
-  );
-
-  const totalPromise = run(
-    null,
-    `SELECT count(*)::int AS total
-     FROM product_reviews r
-     JOIN products p ON p.id = r.product_id
-     JOIN users u ON u.id = r.user_id
-     LEFT JOIN order_items oi ON oi.id = r.order_item_id
-     LEFT JOIN orders o ON o.id = oi.order_id
-     ${where}`,
-    params,
-  );
-
-  const [rowsResult, totalResult] = await Promise.all([rowsPromise, totalPromise]);
-  return { rows: rowsResult.rows, total: totalResult.rows[0].total };
-};
-
-const findAdminReview = async (reviewId, client = null) => {
-  const result = await run(
-    client,
-    `SELECT id, status FROM product_reviews WHERE id = $1`,
-    [reviewId],
-  );
-  return result.rows[0] || null;
-};
-
-const setReviewStatus = async ({ reviewId, status }, client = null) => {
-  const result = await run(
-    client,
-    `UPDATE product_reviews
-     SET status = $2, updated_at = now()
-     WHERE id = $1
-     RETURNING id`,
-    [reviewId, status],
-  );
-  return result.rows[0] || null;
-};
-
 module.exports = {
   findProductReviewById,
   listProductReviews,
@@ -410,7 +332,4 @@ module.exports = {
   findSellerReviewForUpdate,
   replyToReview,
   getSellerReviewStats,
-  listAdminReviews,
-  findAdminReview,
-  setReviewStatus,
 };

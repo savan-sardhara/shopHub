@@ -1,17 +1,15 @@
-const ApiError = require("../../utils/ApiError");
-const { newId } = require("../../utils/id");
-const { slugify } = require("../../utils/slug");
-const { buildMeta } = require("../../utils/pagination");
-const { getPublicUrl } = require("../../infra/storage");
-const model = require("./catalog.model");
-const homepageService = require("../homepage/service");
-
-const categoryImageUrl = (row) => {
-  if (row.image_url) {
-    return row.image_url;
-  }
-  return row.image_key ? getPublicUrl(row.image_key) : null;
-};
+const ApiError = require('../../utils/ApiError');
+const { newId } = require('../../utils/id');
+const { slugify } = require('../../utils/slug');
+const { buildMeta } = require('../../utils/pagination');
+const {
+  PREFIXES,
+  buildObjectKey,
+  createPresignedUpload,
+  getPublicUrl,
+} = require('../../infra/storage');
+const model = require('./catalog.model');
+const homepageService = require('../homepage/service');
 
 const presentCategory = (row) => ({
   id: row.id,
@@ -19,7 +17,7 @@ const presentCategory = (row) => ({
   name: row.name,
   slug: row.slug,
   description: row.description || null,
-  imageUrl: categoryImageUrl(row),
+  imageUrl: row.image_key ? getPublicUrl(row.image_key) : null,
   imageKey: row.image_key || null,
   position: Number(row.position),
   isActive: Boolean(row.is_active),
@@ -27,6 +25,17 @@ const presentCategory = (row) => ({
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
+
+const uploadPrefixes = {
+  category: PREFIXES.CATEGORIES,
+  homepage: PREFIXES.HOMEPAGE,
+};
+
+const presignImage = async (input) => {
+  const prefix = uploadPrefixes[input.usage || 'category'];
+  const key = buildObjectKey(prefix, input.filename);
+  return createPresignedUpload({ key, contentType: input.contentType });
+};
 
 const presentProduct = (row) => ({
   id: row.id,
@@ -41,17 +50,14 @@ const presentProduct = (row) => ({
   sellerStoreName: row.seller_store_name || null,
   pricePaise: Number(row.price_paise),
   compareAtPricePaise:
-    row.compare_at_price_paise === null ||
-    row.compare_at_price_paise === undefined
+    row.compare_at_price_paise === null || row.compare_at_price_paise === undefined
       ? null
       : Number(row.compare_at_price_paise),
   currency: row.currency,
   stockQuantity: Number(row.stock_quantity),
   status: row.status,
   isFeatured: Boolean(row.is_featured),
-  primaryImageUrl: row.primary_image_key
-    ? getPublicUrl(row.primary_image_key)
-    : null,
+  primaryImageUrl: row.primary_image_key ? getPublicUrl(row.primary_image_key) : null,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
@@ -59,7 +65,7 @@ const presentProduct = (row) => ({
 const uniqueSlug = async (value, excludeId = null) => {
   const base = slugify(value);
   if (!base) {
-    throw ApiError.badRequest("Add a name or slug for the category");
+    throw ApiError.badRequest('Add a name or slug for the category');
   }
 
   const existing = await model.findCategoryBySlug(base);
@@ -90,7 +96,7 @@ const createCategory = async (input) => {
     name: input.name,
     slug,
     description: input.description ?? null,
-    imageUrl: input.imageUrl ?? null,
+    imageKey: input.imageKey ?? null,
     position: input.position ?? 0,
     isActive: input.isActive ?? true,
   });
@@ -100,7 +106,7 @@ const createCategory = async (input) => {
 const updateCategory = async (id, input) => {
   const existing = await model.findCategoryById(id);
   if (!existing) {
-    throw ApiError.notFound("Category not found");
+    throw ApiError.notFound('Category not found');
   }
 
   const fields = {};
@@ -112,9 +118,8 @@ const updateCategory = async (id, input) => {
       fields.slug = existing.slug;
     }
   }
-  if (input.description !== undefined)
-    fields.description = input.description ?? null;
-  if (input.imageUrl !== undefined) fields.imageUrl = input.imageUrl ?? null;
+  if (input.description !== undefined) fields.description = input.description ?? null;
+  if (input.imageKey !== undefined) fields.imageKey = input.imageKey ?? null;
   if (input.position !== undefined) fields.position = input.position;
   if (input.isActive !== undefined) fields.isActive = input.isActive;
 
@@ -137,10 +142,10 @@ const listProducts = async (filters) => {
 const setProductFeatured = async (id, isFeatured) => {
   const row = await model.setProductFeatured(id, isFeatured);
   if (!row) {
-    throw ApiError.notFound("Product not found");
+    throw ApiError.notFound('Product not found');
   }
   if (row.blocked) {
-    throw ApiError.badRequest("Only active products can be featured");
+    throw ApiError.badRequest('Only active products can be featured');
   }
   return presentProduct(row);
 };
@@ -157,4 +162,5 @@ module.exports = {
   setProductFeatured,
   getHomepage,
   updateHomepage,
+  presignImage,
 };

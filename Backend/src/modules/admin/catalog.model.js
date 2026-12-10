@@ -1,4 +1,4 @@
-const { query } = require("../../config/db");
+const { query } = require('../../config/db');
 
 const categoryColumns = `
   c.id,
@@ -7,7 +7,6 @@ const categoryColumns = `
   c.slug,
   c.description,
   c.image_key,
-  c.image_url,
   c.position,
   c.is_active,
   c.created_at,
@@ -55,49 +54,35 @@ const listCategories = async () => {
 };
 
 const findCategoryById = async (id) => {
-  const result = await query(
-    `SELECT ${categoryColumns} FROM categories c WHERE c.id = $1`,
-    [id],
-  );
+  const result = await query(`SELECT ${categoryColumns} FROM categories c WHERE c.id = $1`, [id]);
   return result.rows[0] || null;
 };
 
 const findCategoryBySlug = async (slug) => {
-  const result = await query(
-    "SELECT id, slug FROM categories WHERE slug = $1",
-    [slug],
-  );
+  const result = await query('SELECT id, slug FROM categories WHERE slug = $1', [slug]);
   return result.rows[0] || null;
 };
 
 const createCategory = async (data) => {
   const result = await query(
     `INSERT INTO categories (
-       id, name, slug, description, image_url, position, is_active
+       id, name, slug, description, image_key, position, is_active
      )
      VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING id`,
-    [
-      data.id,
-      data.name,
-      data.slug,
-      data.description,
-      data.imageUrl,
-      data.position,
-      data.isActive,
-    ],
+    [data.id, data.name, data.slug, data.description, data.imageKey, data.position, data.isActive],
   );
   return findCategoryById(result.rows[0].id);
 };
 
 const updateCategory = async (id, fields) => {
   const columnMap = {
-    name: "name",
-    slug: "slug",
-    description: "description",
-    imageUrl: "image_url",
-    position: "position",
-    isActive: "is_active",
+    name: 'name',
+    slug: 'slug',
+    description: 'description',
+    imageKey: 'image_key',
+    position: 'position',
+    isActive: 'is_active',
   };
   const entries = Object.entries(fields).filter(([key]) => columnMap[key]);
   if (!entries.length) {
@@ -109,10 +94,10 @@ const updateCategory = async (id, fields) => {
     params.push(value);
     return `${columnMap[key]} = $${params.length}`;
   });
-  assignments.push("updated_at = now()");
+  assignments.push('updated_at = now()');
 
   const result = await query(
-    `UPDATE categories SET ${assignments.join(", ")} WHERE id = $1 RETURNING id`,
+    `UPDATE categories SET ${assignments.join(', ')} WHERE id = $1 RETURNING id`,
     params,
   );
   return result.rows[0] ? findCategoryById(id) : null;
@@ -142,7 +127,7 @@ const buildProductFilters = (filters) => {
   }
 
   return {
-    where: clauses.length ? `WHERE ${clauses.join(" AND ")}` : "",
+    where: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '',
     params,
   };
 };

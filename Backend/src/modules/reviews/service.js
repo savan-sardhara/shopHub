@@ -65,7 +65,9 @@ const createProductReview = async ({ slug, userId, input }) => {
 
       const purchase = await model.findDeliveredPurchase(product.id, userId, client);
       if (!purchase) {
-        throw ApiError.forbidden('Only customers with a delivered purchase can review this product');
+        throw ApiError.forbidden(
+          'Only customers with a delivered purchase can review this product',
+        );
       }
 
       const created = await model.createReview(
@@ -162,30 +164,6 @@ const replyToReview = async (userId, reviewId, input) =>
     return { reviewId, sellerReply: input.reply };
   });
 
-const listAdminReviews = async (filters) => {
-  const { rows, total } = await model.listAdminReviews({
-    status: filters.status,
-    q: filters.q,
-    limit: filters.limit,
-    offset: (filters.page - 1) * filters.limit,
-  });
-
-  return {
-    items: rows.map(presentSellerReview),
-    meta: buildMeta({ page: filters.page, limit: filters.limit, total }),
-  };
-};
-
-const moderateReview = async (reviewId, input) => {
-  const review = await model.findAdminReview(reviewId);
-  if (!review) {
-    throw ApiError.notFound('Review not found');
-  }
-
-  await model.setReviewStatus({ reviewId, status: input.status });
-  return { reviewId, status: input.status };
-};
-
 module.exports = {
   listProductReviews,
   createProductReview,
@@ -193,6 +171,4 @@ module.exports = {
   listSellerReviews,
   getSellerStats,
   replyToReview,
-  listAdminReviews,
-  moderateReview,
 };

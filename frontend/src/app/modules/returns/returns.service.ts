@@ -57,28 +57,6 @@ export class ReturnsService {
       .pipe(map((response) => response.data.returnRequest));
   }
 
-  listAdmin(filters: ReturnListFilters = {}): Observable<ReturnListResult> {
-    return this.list(`${this.baseUrl}/admin/returns`, filters);
-  }
-
-  updateAdminStatus(id: string, payload: UpdateReturnStatusPayload): Observable<ReturnRequest> {
-    return this.http
-      .patch<ApiSuccess<{ returnRequest: ReturnRequest }>>(
-        `${this.baseUrl}/admin/returns/${encodeURIComponent(id)}/status`,
-        payload,
-      )
-      .pipe(map((response) => response.data.returnRequest));
-  }
-
-  refundAdmin(id: string): Observable<ReturnRequest> {
-    return this.http
-      .post<ApiSuccess<{ returnRequest: ReturnRequest }>>(
-        `${this.baseUrl}/admin/returns/${encodeURIComponent(id)}/refund`,
-        {},
-      )
-      .pipe(map((response) => response.data.returnRequest));
-  }
-
   private list(url: string, filters: ReturnListFilters): Observable<ReturnListResult> {
     let params = new HttpParams();
     if (filters.status) {

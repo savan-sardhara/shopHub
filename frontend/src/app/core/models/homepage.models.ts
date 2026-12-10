@@ -11,6 +11,7 @@ export interface HomeHeroConfig {
   primaryHref: string;
   secondaryLabel: string;
   secondaryHref: string;
+  imageKey: string | null;
   imageUrl: string | null;
 }
 
@@ -64,7 +65,9 @@ export interface HomePromoSection {
 
 export type HomeSection = HomeCategorySection | HomeFeaturedSection | HomePromoSection;
 
+export type PublicHomeHero = Omit<HomeHeroConfig, 'imageKey'>;
+
 export interface Homepage {
-  hero: HomeHeroConfig;
+  hero: PublicHomeHero;
   sections: HomeSection[];
 }

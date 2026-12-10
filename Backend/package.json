@@ -12,7 +12,8 @@
     "migrate:create": "node-pg-migrate create -m migration -j cjs",
     "test": "vitest run",
     "storage:bootstrap": "node scripts/storage-bootstrap.js",
-    "seed": "node scripts/seed-catalog.js && node scripts/seed-users.js",
+    "seed": "node scripts/seed-marketplace.js",
+    "seed:marketplace": "node scripts/seed-marketplace.js",
     "seed:catalog": "node scripts/seed-catalog.js",
     "seed:users": "node scripts/seed-users.js",
     "test:watch": "vitest"

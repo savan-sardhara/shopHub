@@ -79,15 +79,3 @@ export interface SellerReviewListResult {
   items: ProductReview[];
   meta: PaginationMeta;
 }
-
-export interface AdminReviewListFilters {
-  status?: ReviewStatus;
-  q?: string;
-  page?: number;
-  limit?: number;
-}
-
-export interface AdminReviewListResult {
-  items: ProductReview[];
-  meta: PaginationMeta;
-}

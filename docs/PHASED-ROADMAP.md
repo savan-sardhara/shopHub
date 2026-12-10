@@ -133,35 +133,38 @@ Acceptance:
 - Browser smoke: seller badge clear/re-badge, admin dashboard, analytics counters,
   admin homepage/category/featured-product controls, public homepage render.
 - Migrations `1796970000000_create-seller-notification-views.cjs`,
-  `1796980000000_create-analytics-events.cjs`, and
-  `1796990000000_add-storefront-merchandising.cjs` applied locally.
+  `1796980000000_create-analytics-events.cjs`,
+  `1796990000000_add-storefront-merchandising.cjs`, and
+  `1797000000000_drop-category-image-url.cjs` applied locally.
 - Update `AGENTS.md` and `docs/ARCHITECTURE.md` after completion.
 
 ### Phase 1.5 — Admin storefront merchandising
 
 Data:
 
-- `categories.image_url` for curated category imagery.
-- `homepage_settings` singleton JSON config for hero and section order/visibility/copy.
+- `categories.image_key` for uploaded category imagery (public `categories/` prefix).
+- `homepage_settings` singleton JSON config; hero uploads use the public `homepage/` prefix via `hero.imageKey`.
 
 Backend:
 
 - Public `GET /homepage` returns hero plus visible sections, resolving categories and featured
   products live from the catalog.
-- Admin category CRUD with slug generation, image URL, position, and visibility.
+- Admin category CRUD with slug generation, uploaded image, position, and visibility.
+- `POST /admin/uploads` issues presigned category or homepage image PUTs (JPEG/PNG/WebP/AVIF, ≤5 MB).
 - Admin product search plus featured-product promote/demote controls.
 - Admin homepage read/update for hero copy/links/image and categories/featured/promo sections.
 
 Frontend:
 
-- `/admin/homepage`, `/admin/categories`, and `/admin/products`.
+- `/admin/homepage`, `/admin/categories` (image upload with drag/drop), and `/admin/products`.
 - Admin nav grouped as Overview, Storefront, and Sellers; review/return screens removed.
 - Dashboard focused on traffic, orders, sellers, active/featured products, and categories.
 - Storefront home renders the saved hero and section order.
 
 Acceptance:
 
-- Admin can curate the homepage, categories, and featured products without touching seller queues.
+- Admin can curate the homepage, categories, and featured products without touching seller queues, including
+  drag-and-drop category and hero image uploads.
 - Storefront home renders the saved config and live catalog data.
 - Seller-owned reviews/returns remain in the seller console.
 

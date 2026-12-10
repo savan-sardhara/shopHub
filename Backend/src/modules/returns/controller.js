@@ -30,31 +30,7 @@ const updateSellerStatus = async (req, res) => {
 };
 
 const refundSellerReturn = async (req, res) => {
-  const returnRequest = await service.refundSellerReturn(
-    req.user.id,
-    req.validated.params.id,
-  );
-  sendSuccess(res, { returnRequest });
-};
-
-const listAdminReturns = async (req, res) => {
-  const { items, meta } = await service.listAdminReturns(req.validated.query);
-  sendSuccess(res, items, 200, meta);
-};
-
-const updateAdminStatus = async (req, res) => {
-  const returnRequest = await service.updateAdminStatus(
-    req.validated.params.id,
-    req.validated.body,
-  );
-  sendSuccess(res, { returnRequest });
-};
-
-const refundAdminReturn = async (req, res) => {
-  const returnRequest = await service.refundAdminReturn(
-    req.user.id,
-    req.validated.params.id,
-  );
+  const returnRequest = await service.refundSellerReturn(req.user.id, req.validated.params.id);
   sendSuccess(res, { returnRequest });
 };
 
@@ -64,7 +40,4 @@ module.exports = {
   listSellerReturns,
   updateSellerStatus,
   refundSellerReturn,
-  listAdminReturns,
-  updateAdminStatus,
-  refundAdminReturn,
 };

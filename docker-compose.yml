@@ -92,12 +92,14 @@ services:
       RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
       RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
       SEED_PASSWORD: ${SEED_PASSWORD:-Password123!}
+      MARKETPLACE_DATASET_DIR: /products
       CHOKIDAR_USEPOLLING: "true"
     ports:
       - "${BACKEND_PORT:-3000}:3000"
     volumes:
       - ./Backend:/app
       - /app/node_modules
+      - ./products:/products:ro
     command: sh scripts/docker-start.sh
 
 volumes:

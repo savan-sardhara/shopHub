@@ -47,16 +47,6 @@ const reply = async (req, res) => {
   sendSuccess(res, data);
 };
 
-const listAdminReviews = async (req, res) => {
-  const { items, meta } = await service.listAdminReviews(req.validated.query);
-  sendSuccess(res, items, 200, meta);
-};
-
-const moderateReview = async (req, res) => {
-  const data = await service.moderateReview(req.validated.params.id, req.validated.body);
-  sendSuccess(res, data);
-};
-
 module.exports = {
   getProductReviews,
   createReview,
@@ -64,6 +54,4 @@ module.exports = {
   listSellerReviews,
   sellerStats,
   reply,
-  listAdminReviews,
-  moderateReview,
 };

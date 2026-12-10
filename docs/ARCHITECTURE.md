@@ -98,17 +98,15 @@ src/app/
                 product-reviews.ts|html)
     returns/    shared returns API client (returns.service.ts)
     seller/     seller application, dashboard, product tools, orders, returns,
-                reviews, payments, refunds, settings (seller-apply.*,
-                seller-dashboard.*, seller-products.*, seller-product-form.*,
-                seller-orders.*, seller-order-detail.*, seller-returns.*,
-                seller-reviews.*, seller-payments.*, seller-refunds.*,
-                seller-settings.*, seller.service.ts, seller-products.service.ts,
-                seller-orders.service.ts, seller-notifications.service.ts,
-                seller-status.ts, seller.routes.ts)
-    admin/      dashboard, seller moderation, storefront merchandising
-                (admin-dashboard.*, admin-sellers.*, admin-homepage.*,
-                admin-categories.*, admin-products.*, admin.service.ts,
-                admin.routes.ts)
+                reviews, payments, refunds, settings; root seller.routes.ts,
+                seller.service.ts, seller-notifications.service.ts,
+                seller-status.ts, and feature folders apply/, dashboard/,
+                products/ (seller-products.*, seller-product-form.*),
+                orders/ (seller-orders.*, seller-order-detail.*), returns/,
+                reviews/, payments/, refunds/, settings/
+    admin/      dashboard, seller moderation, storefront merchandising; root
+                admin.routes.ts, admin.service.ts, and feature folders
+                dashboard/, homepage/, categories/, products/, sellers/
 ```
 
 Implemented:
@@ -123,7 +121,7 @@ Implemented:
 - `core/guards/auth.guard.ts`, `role.guard.ts`, `guest.guard.ts` — functional guards with `returnUrl` handling.
 - `core/models/catalog.models.ts` + `core/models/identity.models.ts` — API types mirrored from the backend.
 - `core/models/cart.models.ts` + `core/models/order.models.ts` — cart, order, address snapshot, and status types.
-- `core/models/seller-product.models.ts` + `modules/seller/seller-products.service.ts` — seller product/list/upload
+- `core/models/seller-product.models.ts` + `modules/seller/products/seller-products.service.ts` — seller product/list/upload
   types and API client, including presigned MinIO PUT upload helpers.
 - `core/models/review.models.ts` + `modules/reviews/reviews.service.ts` — review summary/items/viewer types and public
   review/vote client; `modules/reviews/product-reviews.*` embeds rating distribution, paginated reviews, review form,
@@ -132,7 +130,7 @@ Implemented:
   client for order return requests and seller decisions/refunds.
 - `shared/ui/confirm-dialog/` — global accessible confirm/reason dialog used by cancellation, archive, delete,
   return decisions/refunds, and moderation; never use native `confirm`/`alert`.
-- `core/models/seller-order.models.ts` + `modules/seller/seller-orders.service.ts` — seller order/payment/refund
+- `core/models/seller-order.models.ts` + `modules/seller/orders/seller-orders.service.ts` — seller order/payment/refund
   types, filters and API client for `/seller/orders`, `/seller/payments`, `/seller/refunds`.
 - `core/utils/pricing.ts` — frontend shipping/totals helper matching backend thresholds.
 - `core/wishlist/wishlist.service.ts` — local-storage saved pieces (`shophub_wishlist`, max 100).
@@ -193,12 +191,13 @@ Rules:
 - Compose starts backend through `scripts/docker-start.sh`: install deps if `package-lock.json` changed, run migrations, bootstrap storage, then `npm run dev`.
 - Env keys: `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`, `S3_REGION`, `S3_UPLOAD_TTL_SECONDS`, `S3_READ_TTL_SECONDS`, `MINIO_API_CORS_ALLOW_ORIGIN`.
 - Verified end-to-end: presigned PUT (browser-reachable host), public GET, CORS preflight, delete.
-- `npm run seed:catalog` uploads generated editorial SVG posters to deterministic keys
-  (`categories/seed/<slug>.svg`, `products/seed/<slug>-<n>.svg`) and inserts 8 categories + 40 products
-  (2 images each) with staggered `created_at`; it refuses production.
-- `npm run seed:users` upserts deterministic identity demo accounts (`admin`, approved `seller`, `pending`,
-  `rejected`, `customer`) with password `Password123!` when `SEED_PASSWORD` is unset. `npm run seed` runs
-  catalog + users together and is destructive for catalog data.
+- `npm run seed` / `seed:marketplace` builds the destructive marketplace demo from root `products/` and
+  refuses production. It creates admin only, 8 sellers, 20 customers, 8 departments, 169 products / 599 images,
+  120 orders with payment/refund/return/review history, carts, 120 days of analytics and homepage merchandising.
+  Images are uploaded to `products|categories|homepage/marketplace/`, stale unreferenced public objects are pruned, and the
+  database stores object keys only.
+- `npm run seed:catalog` and `npm run seed:users` remain as legacy reference seeds; the default `npm run seed`
+  no longer runs them. Seed credentials and held-back IDs live in `Backend/seed/marketplace/README.md`.
 
 ## API conventions
 
@@ -263,7 +262,8 @@ Identity endpoints:
 | GET          | `/api/v1/admin/dashboard`        | traffic/orders/sellers/storefront (`days=7\|30\|90`) |
 | GET          | `/api/v1/admin/sellers`          | moderation list (`status`, `page`, `limit`)       |
 | PATCH        | `/api/v1/admin/sellers/:id`      | approve/reject; rejection reason required         |
-| GET/POST/PATCH | `/api/v1/admin/categories`     | list/create/update category order + visibility     |
+| GET/POST/PATCH | `/api/v1/admin/categories`     | list/create/update category order, visibility, image |
+| POST         | `/api/v1/admin/uploads`          | presigned category/homepage image upload          |
 | GET          | `/api/v1/admin/products`         | catalog search/filter, includes seller + status   |
 | PATCH        | `/api/v1/admin/products/:id/featured` | feature/unfeature an active product         |
 | GET/PATCH    | `/api/v1/admin/homepage`         | read/update homepage hero and section config      |
@@ -301,7 +301,8 @@ Identity endpoints:
   refund totals, and seller review/return queues are intentionally omitted.
 - `GET /homepage` resolves the admin-managed homepage config into visible sections in admin order. Categories are
   loaded from active categories; the featured section loads active `is_featured` products. Admin config lives in the
-  `homepage_settings` singleton; category imagery uses `categories.image_url` with `image_key` fallback.
+  `homepage_settings` singleton; category imagery uses uploaded `categories.image_key` objects and the hero image
+  uses `homepage.image_key`, resolved to a public URL on read. Admin category and hero uploaders accept drag/drop.
 - `POST /analytics/events` accepts 1–20 anonymous page views and returns 202; auth records `login`/`register`
   server-side. Events store visitor/session IDs, path, optional referrer, and user ID only — no IP or user-agent.
   The browser tracker runs after hydration, skips `/admin` + `/seller`, and normalizes dynamic paths.
@@ -404,19 +405,19 @@ Summary:
   storefront merchandising slices complete. `example`, `catalog`, `homepage`, `auth`, `users`, `sellers`,
   `seller-products`, `seller-orders`, `reviews`, `returns`, `seller-notifications`, `analytics`, `admin`, `cart`,
   `orders`, and `payments` use the
-  layered/validated pattern. 8 categories and 40 products are seeded into Postgres with generated SVG images in
-  MinIO. Identity migration plus 5 deterministic demo users and 3 seller profiles are seeded. 120 vitest + supertest
-  tests pass.
+  layered/validated pattern. The marketplace seed creates 8 departments, 169 products / 599 uploaded images,
+  8 sellers, 20 customers, 120 orders and the related payment/refund/return/review/analytics/homepage data.
+  124 vitest + supertest tests pass.
 - Frontend: Phases 1–4 plus the customer, seller, reviews/returns, Marketplace Phase 1, and admin merchandising
   slices complete. Home,
   `/shop`, `/search`, `/wishlist`, and `/product/:slug` are implemented; cart, checkout, orders, login/register,
   account profile + addresses, seller apply/dashboard + inventory/order summaries, product tools, seller
-  orders/returns/reviews/payments/refunds/settings, admin dashboard + seller moderation + homepage/category/featured
-  product controls, and
+  orders/returns/reviews/payments/refunds/settings, admin dashboard + seller moderation + homepage/category (uploaded
+  imagery)/featured product controls, and
   browser-only first-party analytics are client-rendered with guards. Checkout opens Razorpay Standard Checkout;
   order detail supports retry/cancel and return requests. Production build succeeds; 30 vitest tests pass.
 - Compose: Postgres + MinIO + backend. Backend auto-runs migrations, storage bootstrap, then hot-reload dev server.
-  Seed with `npm run seed` inside `Backend/`.
+  Seed with `npm run seed` inside `Backend/`; root `products/` is mounted read-only at `/products` in Compose.
 - MinIO verified for presigned upload, public read, CORS preflight, delete, and seeded catalog images.
 - Phase 2 verified through the UI (apply → admin approve → seller dashboard/store edit → refreshed seller
   header/account CTA) and API smoke tests.
@@ -446,14 +447,19 @@ Summary:
   `/seller/orders`, and reappeared when activity was newer than the last visit; `/admin` rendered KPIs, traffic,
   daily bars, top products, and storefront controls; storefront navigation created a new analytics visitor/session
   and incremented page views/logins in the dashboard. Phase 1 migrations applied successfully.
-- Admin storefront merchandising verified on 2026-12-10: `/admin/homepage` loaded and saved hero/section config;
-  `/admin/categories` listed categories with editable order/visibility; `/admin/products` searched the catalog,
-  toggled an active product's featured state, and restored it; the public homepage rendered the saved hero and
-  sections from `GET /homepage`. Backend `124` tests, frontend `30` tests, and the production build pass.
+- Admin storefront merchandising verified on 2026-12-10: `/admin/homepage` loaded and saved hero/section config,
+  drag-dropped a hero upload to the public `homepage/` prefix, persisted `hero.imageKey`, rendered it publicly, and
+  removed it again; `/admin/categories` listed categories with editable order/visibility and drag-dropped presigned
+  images through MinIO; `/admin/products` searched the catalog, toggled an active product's featured state, and
+  restored it; the public homepage rendered the saved hero and sections from `GET /homepage`; seller pages still
+  rendered after the admin/seller feature-folder restructure. Backend `124` tests, frontend `30` tests, and the
+  production build pass.
 
 ## Known gotchas
 
 - Root is a single git repo and tracks `frontend/`; there is no nested `frontend/.git`. Commit frontend changes from the repo root.
+- Root `.gitignore` uses `/products/` (leading slash) so only the root seed-image directory is ignored; nested
+  `modules/*/products/` feature folders stay tracked.
 - Compose env overrides `Backend/.env`; `DATABASE_URL` wins over `PG*`.
 - Refresh cookies are `SameSite=Lax`, so use the frontend origin configured in `CORS_ORIGIN` (`http://localhost:4200`).
   Visiting via `127.0.0.1:4200` is cross-site to `localhost:3000`; configure both origins if testing that way.
@@ -493,10 +499,10 @@ Summary:
 - The frontend only attempts session restore when the `shophub_has_session` localStorage hint exists; guests therefore avoid a noisy 401 on boot. Stale hints clear on failed refresh.
 - Auth/protected routes are `RenderMode.Client`; SSR cannot read the browser session. The storefront header gates auth UI until hydration to avoid mismatches, and the auth initializer is browser-only.
 - First-party analytics is browser-only, uses `keepalive` batch posts, and skips `/admin` + `/seller`; keep the tracker and admin aggregation paths in sync when adding customer routes.
-- Seed users are deterministic and `npm run seed:users` upserts them; use `SEED_PASSWORD` in non-dev environments and never run seed scripts in production.
+- The marketplace seed is deterministic with `SEED_RANDOM_SEED`, uses `SEED_PASSWORD` (default `Password123!`), and refuses production; it is destructive because it truncates all mutable tables before inserting admin and the demo marketplace.
 - Dynamic SSR routes must not stay `RenderMode.Prerender`; use `Server`/`Client` for DB-backed pages.
 - `zod` strips unknown keys by default; use `.strict()` when a payload must be closed.
-- `npm run seed:catalog` **deletes and reinserts** all catalog rows, so run it before demoing, not during live use. It refuses `NODE_ENV=production`.
-- Seed image keys are deterministic; replacing a seed image reuses the same URL, so hard-refresh/CDN purges may be needed in real deployments.
+- `npm run seed` truncates users, catalog, carts, orders, payments, refunds, returns, reviews, analytics and homepage settings before reseeding. Run it only against a disposable development database.
+- Marketplace seed image keys are deterministic; reseeding reuses the same URLs. Old MinIO objects from earlier seeds remain as harmless orphans because the database is replaced, not the bucket.
 - Product grid images use native lazy loading; below-the-fold images stay blank until scroll in screenshots.
 - SSR calls the absolute `environment.apiUrl` (`http://localhost:3000/api/v1`) from Node; keep the backend reachable while running `ng serve`/`npm run build` with SSR.

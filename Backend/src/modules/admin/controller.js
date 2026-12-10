@@ -1,27 +1,20 @@
-const { sendSuccess } = require("../../utils/response");
-const sellersService = require("../sellers/service");
-const dashboardService = require("./dashboard.service");
-const catalogService = require("./catalog.service");
+const { sendSuccess } = require('../../utils/response');
+const sellersService = require('../sellers/service');
+const dashboardService = require('./dashboard.service');
+const catalogService = require('./catalog.service');
 
 const getDashboard = async (req, res) => {
-  const dashboard = await dashboardService.getDashboard(
-    req.validated.query.days,
-  );
+  const dashboard = await dashboardService.getDashboard(req.validated.query.days);
   sendSuccess(res, { dashboard });
 };
 
 const listSellers = async (req, res) => {
-  const { items, meta } = await sellersService.listProfiles(
-    req.validated.query,
-  );
+  const { items, meta } = await sellersService.listProfiles(req.validated.query);
   sendSuccess(res, items, 200, meta);
 };
 
 const moderateSeller = async (req, res) => {
-  const sellerProfile = await sellersService.moderate(
-    req.validated.params.id,
-    req.validated.body,
-  );
+  const sellerProfile = await sellersService.moderate(req.validated.params.id, req.validated.body);
   sendSuccess(res, { sellerProfile });
 };
 
@@ -36,17 +29,12 @@ const createCategory = async (req, res) => {
 };
 
 const updateCategory = async (req, res) => {
-  const category = await catalogService.updateCategory(
-    req.validated.params.id,
-    req.validated.body,
-  );
+  const category = await catalogService.updateCategory(req.validated.params.id, req.validated.body);
   sendSuccess(res, { category });
 };
 
 const listProducts = async (req, res) => {
-  const { items, meta } = await catalogService.listProducts(
-    req.validated.query,
-  );
+  const { items, meta } = await catalogService.listProducts(req.validated.query);
   sendSuccess(res, items, 200, meta);
 };
 
@@ -64,10 +52,13 @@ const getHomepage = async (req, res) => {
 };
 
 const updateHomepage = async (req, res) => {
-  const homepage = await catalogService.updateHomepage(
-    req.validated.body.config,
-  );
+  const homepage = await catalogService.updateHomepage(req.validated.body.config);
   sendSuccess(res, { homepage });
+};
+
+const presignUpload = async (req, res) => {
+  const upload = await catalogService.presignImage(req.validated.body);
+  sendSuccess(res, { upload }, 201);
 };
 
 module.exports = {
@@ -81,4 +72,5 @@ module.exports = {
   updateProductFeatured,
   getHomepage,
   updateHomepage,
+  presignUpload,
 };

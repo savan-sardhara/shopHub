@@ -23,8 +23,7 @@ const reviewParams = z.object({
 });
 
 const voteBody = z.object({
-  vote: z
-    .coerce
+  vote: z.coerce
     .number()
     .int()
     .refine((value) => value === -1 || value === 0 || value === 1, 'must be -1, 0, or 1'),
@@ -41,17 +40,6 @@ const replyBody = z.object({
   reply: z.string().trim().min(2).max(2000),
 });
 
-const adminReviewListQuery = z.object({
-  status: reviewStatus.optional(),
-  q: z.string().trim().max(120).optional(),
-  page: z.coerce.number().int().min(1).max(10000).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
-});
-
-const moderateReviewBody = z.object({
-  status: reviewStatus,
-});
-
 module.exports = {
   slugParams,
   reviewListQuery,
@@ -60,6 +48,4 @@ module.exports = {
   voteBody,
   sellerReviewListQuery,
   replyBody,
-  adminReviewListQuery,
-  moderateReviewBody,
 };

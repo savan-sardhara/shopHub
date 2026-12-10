@@ -58,7 +58,7 @@ export const routes: Routes = [
         path: 'seller/apply',
         canActivate: [authGuard],
         loadComponent: () =>
-          import('./modules/seller/seller-apply').then((module) => module.SellerApplyPage),
+          import('./modules/seller/apply/seller-apply').then((module) => module.SellerApplyPage),
       },
     ],
   },

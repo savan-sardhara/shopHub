@@ -3,49 +3,56 @@ import { Routes } from '@angular/router';
 export const SELLER_ROUTES: Routes = [
   {
     path: '',
-    loadComponent: () => import('./seller-dashboard').then((module) => module.SellerDashboardPage),
+    loadComponent: () =>
+      import('./dashboard/seller-dashboard').then((module) => module.SellerDashboardPage),
   },
   {
     path: 'products',
-    loadComponent: () => import('./seller-products').then((module) => module.SellerProductsPage),
+    loadComponent: () =>
+      import('./products/seller-products').then((module) => module.SellerProductsPage),
   },
   {
     path: 'products/new',
     loadComponent: () =>
-      import('./seller-product-form').then((module) => module.SellerProductFormPage),
+      import('./products/seller-product-form').then((module) => module.SellerProductFormPage),
   },
   {
     path: 'products/:id/edit',
     loadComponent: () =>
-      import('./seller-product-form').then((module) => module.SellerProductFormPage),
+      import('./products/seller-product-form').then((module) => module.SellerProductFormPage),
   },
   {
     path: 'orders',
-    loadComponent: () => import('./seller-orders').then((module) => module.SellerOrdersPage),
+    loadComponent: () => import('./orders/seller-orders').then((module) => module.SellerOrdersPage),
   },
   {
     path: 'orders/:id',
     loadComponent: () =>
-      import('./seller-order-detail').then((module) => module.SellerOrderDetailPage),
+      import('./orders/seller-order-detail').then((module) => module.SellerOrderDetailPage),
   },
   {
     path: 'returns',
-    loadComponent: () => import('./seller-returns').then((module) => module.SellerReturnsPage),
+    loadComponent: () =>
+      import('./returns/seller-returns').then((module) => module.SellerReturnsPage),
   },
   {
     path: 'reviews',
-    loadComponent: () => import('./seller-reviews').then((module) => module.SellerReviewsPage),
+    loadComponent: () =>
+      import('./reviews/seller-reviews').then((module) => module.SellerReviewsPage),
   },
   {
     path: 'payments',
-    loadComponent: () => import('./seller-payments').then((module) => module.SellerPaymentsPage),
+    loadComponent: () =>
+      import('./payments/seller-payments').then((module) => module.SellerPaymentsPage),
   },
   {
     path: 'refunds',
-    loadComponent: () => import('./seller-refunds').then((module) => module.SellerRefundsPage),
+    loadComponent: () =>
+      import('./refunds/seller-refunds').then((module) => module.SellerRefundsPage),
   },
   {
     path: 'settings',
-    loadComponent: () => import('./seller-settings').then((module) => module.SellerSettingsPage),
+    loadComponent: () =>
+      import('./settings/seller-settings').then((module) => module.SellerSettingsPage),
   },
 ];

@@ -1,15 +1,11 @@
-const { Router } = require("express");
-const asyncHandler = require("../../utils/asyncHandler");
-const validate = require("../../middleware/validate");
-const { authenticate } = require("../../middleware/auth");
-const authorize = require("../../middleware/authorize");
-const controller = require("./controller");
-const {
-  listQuery,
-  sellerParams,
-  moderateBody,
-} = require("../sellers/validation");
-const { dashboardQuery } = require("./validation");
+const { Router } = require('express');
+const asyncHandler = require('../../utils/asyncHandler');
+const validate = require('../../middleware/validate');
+const { authenticate } = require('../../middleware/auth');
+const authorize = require('../../middleware/authorize');
+const controller = require('./controller');
+const { listQuery, sellerParams, moderateBody } = require('../sellers/validation');
+const { dashboardQuery } = require('./validation');
 const {
   categoryIdParams,
   createCategoryBody,
@@ -18,56 +14,55 @@ const {
   productIdParams,
   featureProductBody,
   updateHomepageBody,
-} = require("./catalog.validation");
+  uploadBody,
+} = require('./catalog.validation');
 
 const router = Router();
 
-router.use(authenticate, authorize("admin"));
+router.use(authenticate, authorize('admin'));
 
 router.get(
-  "/dashboard",
+  '/dashboard',
   validate({ query: dashboardQuery }),
   asyncHandler(controller.getDashboard),
 );
-router.get(
-  "/sellers",
-  validate({ query: listQuery }),
-  asyncHandler(controller.listSellers),
-);
+router.get('/sellers', validate({ query: listQuery }), asyncHandler(controller.listSellers));
 router.patch(
-  "/sellers/:id",
+  '/sellers/:id',
   validate({ params: sellerParams, body: moderateBody }),
   asyncHandler(controller.moderateSeller),
 );
 
-router.get("/categories", asyncHandler(controller.listCategories));
+router.get('/categories', asyncHandler(controller.listCategories));
 router.post(
-  "/categories",
+  '/categories',
   validate({ body: createCategoryBody }),
   asyncHandler(controller.createCategory),
 );
 router.patch(
-  "/categories/:id",
+  '/categories/:id',
   validate({ params: categoryIdParams, body: updateCategoryBody }),
   asyncHandler(controller.updateCategory),
 );
 
 router.get(
-  "/products",
+  '/products',
   validate({ query: adminProductListQuery }),
   asyncHandler(controller.listProducts),
 );
 router.patch(
-  "/products/:id/featured",
+  '/products/:id/featured',
   validate({ params: productIdParams, body: featureProductBody }),
   asyncHandler(controller.updateProductFeatured),
 );
 
-router.get("/homepage", asyncHandler(controller.getHomepage));
+router.get('/homepage', asyncHandler(controller.getHomepage));
 router.patch(
-  "/homepage",
+  '/homepage',
   validate({ body: updateHomepageBody }),
   asyncHandler(controller.updateHomepage),
 );
+
+router.post('/uploads', validate({ body: uploadBody }), asyncHandler(controller.presignUpload));
 
 module.exports = router;

@@ -3,12 +3,9 @@ import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { ApiSuccess, PaginationMeta } from '../../core/models/api.models';
 import {
-  AdminReviewListFilters,
-  AdminReviewListResult,
   ProductReviewResult,
   RatingSummary,
   ReviewSort,
-  ReviewStatus,
   ReviewVoteResult,
   SellerReviewListFilters,
   SellerReviewListResult,
@@ -93,40 +90,6 @@ export class ReviewsService {
       .post<ApiSuccess<{ reviewId: string; sellerReply: string }>>(
         `${this.baseUrl}/seller/reviews/${encodeURIComponent(reviewId)}/reply`,
         { reply },
-      )
-      .pipe(map((response) => response.data));
-  }
-
-  listAdminReviews(filters: AdminReviewListFilters = {}): Observable<AdminReviewListResult> {
-    let params = new HttpParams();
-    if (filters.status) {
-      params = params.set('status', filters.status);
-    }
-    if (filters.q) {
-      params = params.set('q', filters.q);
-    }
-    params = params.set('page', filters.page ?? 1).set('limit', filters.limit ?? 20);
-
-    return this.http
-      .get<ApiSuccess<AdminReviewListResult['items']>>(`${this.baseUrl}/admin/reviews`, {
-        params,
-      })
-      .pipe(
-        map((response) => ({
-          items: response.data,
-          meta: response.meta ?? emptyMeta,
-        })),
-      );
-  }
-
-  moderate(
-    reviewId: string,
-    status: ReviewStatus,
-  ): Observable<{ reviewId: string; status: ReviewStatus }> {
-    return this.http
-      .patch<ApiSuccess<{ reviewId: string; status: ReviewStatus }>>(
-        `${this.baseUrl}/admin/reviews/${encodeURIComponent(reviewId)}`,
-        { status },
       )
       .pipe(map((response) => response.data));
   }

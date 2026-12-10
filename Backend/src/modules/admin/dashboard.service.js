@@ -1,5 +1,5 @@
-const { getPublicUrl } = require("../../infra/storage");
-const model = require("./dashboard.model");
+const { getPublicUrl } = require('../../infra/storage');
+const model = require('./dashboard.model');
 
 const presentDashboard = (data, days) => {
   const gmvPaise = Number(data.orders.gmv_paise || 0);

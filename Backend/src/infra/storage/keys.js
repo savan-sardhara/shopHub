@@ -3,12 +3,13 @@ const { newId } = require('../../utils/id');
 const PREFIXES = {
   PRODUCTS: 'products',
   CATEGORIES: 'categories',
+  HOMEPAGE: 'homepage',
   AVATARS: 'avatars',
   SELLER_DOCS: 'seller-docs',
   ORDERS: 'orders',
 };
 
-const PUBLIC_PREFIXES = [PREFIXES.PRODUCTS, PREFIXES.CATEGORIES];
+const PUBLIC_PREFIXES = [PREFIXES.PRODUCTS, PREFIXES.CATEGORIES, PREFIXES.HOMEPAGE];
 
 const sanitizeFilename = (filename) => {
   const normalized = String(filename || 'file')
