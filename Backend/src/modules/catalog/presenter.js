@@ -1,44 +1,44 @@
-const { getPublicUrl } = require('../../infra/storage');
+const { getPublicUrl } = require("../../infra/storage");
 
 const attributeLabels = {
-  material: 'Material',
-  colour: 'Colour',
-  color: 'Colour',
-  finish: 'Finish',
-  dimensions: 'Dimensions',
-  capacity: 'Capacity',
-  weight: 'Weight',
-  care: 'Care',
-  origin: 'Origin',
-  craft: 'Craft',
-  collection: 'Collection',
-  pieces: 'Pieces',
-  burn_time: 'Burn time',
+  material: "Material",
+  colour: "Colour",
+  color: "Colour",
+  finish: "Finish",
+  dimensions: "Dimensions",
+  capacity: "Capacity",
+  weight: "Weight",
+  care: "Care",
+  origin: "Origin",
+  craft: "Craft",
+  collection: "Collection",
+  pieces: "Pieces",
+  burn_time: "Burn time",
 };
 
 const attributeOrder = [
-  'material',
-  'dimensions',
-  'capacity',
-  'weight',
-  'pieces',
-  'finish',
-  'colour',
-  'color',
-  'wax',
-  'volume',
-  'scent',
-  'burn_time',
-  'care',
-  'origin',
-  'craft',
-  'collection',
-  'shelf_life',
+  "material",
+  "dimensions",
+  "capacity",
+  "weight",
+  "pieces",
+  "finish",
+  "colour",
+  "color",
+  "wax",
+  "volume",
+  "scent",
+  "burn_time",
+  "care",
+  "origin",
+  "craft",
+  "collection",
+  "shelf_life",
 ];
 
 const humanize = (value) =>
   String(value)
-    .replace(/[_-]+/g, ' ')
+    .replace(/[_-]+/g, " ")
     .replace(/\b\w/g, (character) => character.toUpperCase());
 
 const toIsoString = (value) => {
@@ -49,7 +49,7 @@ const toIsoString = (value) => {
 };
 
 const toAttributes = (attributes) => {
-  if (!attributes || typeof attributes !== 'object') {
+  if (!attributes || typeof attributes !== "object") {
     return [];
   }
 
@@ -80,7 +80,8 @@ const presentCategory = (row) => ({
   name: row.name,
   slug: row.slug,
   description: row.description || null,
-  imageUrl: row.image_key ? getPublicUrl(row.image_key) : null,
+  imageUrl:
+    row.image_url || (row.image_key ? getPublicUrl(row.image_key) : null),
   position: Number(row.position),
   productCount: Number(row.product_count || 0),
 });
@@ -97,12 +98,14 @@ const presentProductSummary = (row) => ({
   },
   pricePaise: Number(row.price_paise),
   compareAtPricePaise:
-    row.compare_at_price_paise === null || row.compare_at_price_paise === undefined
+    row.compare_at_price_paise === null ||
+    row.compare_at_price_paise === undefined
       ? null
       : Number(row.compare_at_price_paise),
   discountPercent: toDiscountPercent(
     Number(row.price_paise),
-    row.compare_at_price_paise === null || row.compare_at_price_paise === undefined
+    row.compare_at_price_paise === null ||
+      row.compare_at_price_paise === undefined
       ? null
       : Number(row.compare_at_price_paise),
   ),
@@ -110,7 +113,9 @@ const presentProductSummary = (row) => ({
   inStock: Number(row.stock_quantity) > 0,
   stockQuantity: Number(row.stock_quantity),
   isFeatured: Boolean(row.is_featured),
-  primaryImageUrl: row.primary_image_key ? getPublicUrl(row.primary_image_key) : null,
+  primaryImageUrl: row.primary_image_key
+    ? getPublicUrl(row.primary_image_key)
+    : null,
   ratingAverage: Number(row.rating_average || 0),
   reviewCount: Number(row.review_count || 0),
   attributes: toAttributes(row.attributes),

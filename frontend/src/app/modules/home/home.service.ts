@@ -1,19 +1,18 @@
-import { Injectable, signal } from '@angular/core';
-
-export interface HomeHero {
-  eyebrow: string;
-  title: string;
-  description: string;
-}
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { map, Observable } from 'rxjs';
+import { ApiSuccess } from '../../core/models/api.models';
+import { Homepage } from '../../core/models/homepage.models';
+import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class HomeService {
-  private readonly heroState = signal<HomeHero>({
-    eyebrow: 'New season · Edition 01',
-    title: 'Objects for the considered home.',
-    description:
-      'Discover furniture, ceramics, textiles and small-batch objects from independent makers across India — chosen for how they live, not just how they look.',
-  });
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = environment.apiUrl;
 
-  readonly hero = this.heroState.asReadonly();
+  getHomepage(): Observable<Homepage> {
+    return this.http
+      .get<ApiSuccess<{ homepage: Homepage }>>(`${this.baseUrl}/homepage`)
+      .pipe(map((response) => response.data.homepage));
+  }
 }

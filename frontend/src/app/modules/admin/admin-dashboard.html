@@ -1,0 +1,350 @@
+<section class="mx-auto max-w-[1240px] px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+  <div class="flex flex-wrap items-end justify-between gap-5">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">
+        Marketplace pulse
+      </p>
+      <h1 class="mt-3 font-display text-4xl text-forest sm:text-5xl">Overview</h1>
+      <p class="mt-3 max-w-2xl text-sm leading-6 text-muted">
+        Traffic, sales health, and the storefront controls that shape what customers see.
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      @for (range of ranges; track range.value) {
+        <button
+          type="button"
+          (click)="selectRange(range.value)"
+          class="rounded-control border px-4 py-2 text-sm font-semibold transition-colors"
+          [class]="
+            days() === range.value
+              ? 'border-forest bg-forest text-white'
+              : 'border-hairline bg-surface text-forest hover:border-forest/30'
+          "
+        >
+          {{ range.label }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (isLoading() && !data()) {
+    <div class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      @for (index of [1, 2, 3, 4]; track index) {
+        <div class="h-32 animate-pulse rounded-panel bg-surface"></div>
+      }
+    </div>
+    <div class="mt-4 h-80 animate-pulse rounded-panel bg-surface"></div>
+  } @else if (dashboard.status() === 'error' && !data()) {
+    <div class="mt-8 rounded-panel border border-hairline bg-surface p-8">
+      <p class="text-sm text-terracotta">We could not load the marketplace dashboard.</p>
+      <button
+        type="button"
+        (click)="dashboard.reload()"
+        class="mt-4 rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white"
+      >
+        Retry
+      </button>
+    </div>
+  } @else if (data(); as dashboardData) {
+    <div class="mt-8 grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
+      <div class="rounded-panel bg-forest p-6 text-canvas sm:p-8">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-citrus">
+              Paid revenue
+            </p>
+            <p class="mt-3 font-display text-5xl leading-none">
+              {{ dashboardData.summary.gmvPaise | price }}
+            </p>
+          </div>
+          <span class="rounded-chip border border-canvas/15 px-3 py-1.5 text-xs text-canvas/65">
+            {{ dashboardData.summary.paidOrders }} paid orders
+          </span>
+        </div>
+        <div
+          class="mt-8 grid grid-cols-2 gap-4 border-t border-canvas/15 pt-5 text-sm sm:grid-cols-3"
+        >
+          <div>
+            <p class="text-canvas/45">Average order</p>
+            <p class="mt-1 text-lg font-semibold">
+              {{ dashboardData.summary.aovPaise | price }}
+            </p>
+          </div>
+          <div>
+            <p class="text-canvas/45">Orders created</p>
+            <p class="mt-1 text-lg font-semibold">{{ dashboardData.summary.orders }}</p>
+          </div>
+          <div>
+            <p class="text-canvas/45">Active products</p>
+            <p class="mt-1 text-lg font-semibold">
+              {{ dashboardData.summary.activeProducts }}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-panel border border-hairline bg-surface p-6 sm:p-8">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">Traffic</p>
+            <p class="mt-3 font-display text-4xl text-forest">
+              {{ dashboardData.summary.visitors }}
+              <span class="text-lg text-muted">visitors</span>
+            </p>
+          </div>
+          <span class="material-symbols-outlined text-3xl text-forest/30">travel_explore</span>
+        </div>
+        <div class="mt-6 grid grid-cols-2 gap-x-5 gap-y-4 text-sm">
+          <div>
+            <p class="text-muted">Sessions</p>
+            <p class="mt-1 text-lg font-semibold tabular-nums text-forest">
+              {{ dashboardData.summary.sessions }}
+            </p>
+          </div>
+          <div>
+            <p class="text-muted">Page views</p>
+            <p class="mt-1 text-lg font-semibold tabular-nums text-forest">
+              {{ dashboardData.summary.pageViews }}
+            </p>
+          </div>
+          <div>
+            <p class="text-muted">Logins</p>
+            <p class="mt-1 text-lg font-semibold tabular-nums text-forest">
+              {{ dashboardData.summary.logins }}
+            </p>
+          </div>
+          <div>
+            <p class="text-muted">New accounts</p>
+            <p class="mt-1 text-lg font-semibold tabular-nums text-forest">
+              {{ dashboardData.summary.signups }}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <a
+        routerLink="/admin/sellers"
+        class="rounded-panel border border-hairline bg-surface p-5 transition-colors hover:border-forest/30"
+      >
+        <div class="flex items-center justify-between gap-3">
+          <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Active sellers</p>
+          <span class="material-symbols-outlined text-[20px] text-forest/35">storefront</span>
+        </div>
+        <p class="mt-3 font-display text-4xl text-forest">
+          {{ dashboardData.summary.activeSellers }}
+        </p>
+        <p class="mt-2 text-xs text-muted">
+          {{ dashboardData.summary.pendingSellers }} application(s) waiting
+        </p>
+      </a>
+      <a
+        routerLink="/admin/categories"
+        class="rounded-panel border border-hairline bg-surface p-5 transition-colors hover:border-forest/30"
+      >
+        <div class="flex items-center justify-between gap-3">
+          <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+            Active categories
+          </p>
+          <span class="material-symbols-outlined text-[20px] text-forest/35">category</span>
+        </div>
+        <p class="mt-3 font-display text-4xl text-forest">
+          {{ dashboardData.summary.activeCategories }}
+        </p>
+        <p class="mt-2 text-xs text-muted">Shown across the storefront</p>
+      </a>
+      <a
+        routerLink="/admin/products"
+        class="rounded-panel border border-hairline bg-surface p-5 transition-colors hover:border-forest/30"
+      >
+        <div class="flex items-center justify-between gap-3">
+          <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+            Featured products
+          </p>
+          <span class="material-symbols-outlined text-[20px] text-forest/35">star</span>
+        </div>
+        <p class="mt-3 font-display text-4xl text-forest">
+          {{ dashboardData.summary.featuredProducts }}
+        </p>
+        <p class="mt-2 text-xs text-muted">
+          Of {{ dashboardData.summary.activeProducts }} active products
+        </p>
+      </a>
+      <a
+        routerLink="/admin/sellers"
+        class="rounded-panel border border-hairline bg-surface p-5 transition-colors hover:border-forest/30"
+      >
+        <div class="flex items-center justify-between gap-3">
+          <p class="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+            Pending sellers
+          </p>
+          <span class="material-symbols-outlined text-[20px] text-forest/35">badge</span>
+        </div>
+        <p class="mt-3 font-display text-4xl text-forest">
+          {{ dashboardData.summary.pendingSellers }}
+        </p>
+        <p class="mt-2 text-xs text-muted">Applications to moderate</p>
+      </a>
+    </div>
+    <div class="mt-4 grid gap-4 xl:grid-cols-[1.3fr_0.7fr]">
+      <article class="rounded-panel border border-hairline bg-surface p-6">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-terracotta">
+              Traffic trend
+            </p>
+            <h2 class="mt-2 font-display text-3xl text-forest">Visitors by day</h2>
+          </div>
+          <div class="flex items-center gap-4 text-xs text-muted">
+            <span class="flex items-center gap-2">
+              <span class="h-2 w-2 rounded-full bg-forest"></span>
+              Visitors
+            </span>
+            <span class="flex items-center gap-2">
+              <span class="h-2 w-2 rounded-full bg-citrus"></span>
+              Page views
+            </span>
+          </div>
+        </div>
+        <div class="mt-6 flex h-48 items-end gap-1 border-b border-hairline pb-2">
+          @for (point of dashboardData.series; track point.date) {
+            <div
+              class="group flex h-full min-w-0 flex-1 items-end justify-center gap-[2px]"
+              [title]="
+                (point.date | date: 'd MMM') +
+                ': ' +
+                point.visitors +
+                ' visitors, ' +
+                point.pageViews +
+                ' views'
+              "
+            >
+              <span
+                class="w-full max-w-2 rounded-t-sm bg-forest/80 transition-colors group-hover:bg-forest"
+                [style.height.%]="barHeight(point.visitors, maxFor('pageViews'))"
+              ></span>
+              <span
+                class="w-full max-w-2 rounded-t-sm bg-citrus transition-colors group-hover:bg-citrus/75"
+                [style.height.%]="barHeight(point.pageViews, maxFor('pageViews'))"
+              ></span>
+            </div>
+          }
+        </div>
+        <div class="mt-3 flex items-center justify-between text-[11px] text-muted">
+          <span>{{ dashboardData.series[0]?.date | date: 'd MMM' }}</span>
+          <span>{{
+            dashboardData.series[dashboardData.series.length - 1]?.date | date: 'd MMM'
+          }}</span>
+        </div>
+      </article>
+
+      <article class="rounded-panel border border-hairline bg-surface p-6">
+        <p class="text-xs font-semibold uppercase tracking-[0.16em] text-terracotta">Sales trend</p>
+        <h2 class="mt-2 font-display text-3xl text-forest">Paid value</h2>
+        <div class="mt-6 flex h-48 items-end gap-1.5 border-b border-hairline pb-2">
+          @for (point of dashboardData.series; track point.date) {
+            <div
+              class="flex h-full min-w-0 flex-1 items-end"
+              [title]="(point.date | date: 'd MMM') + ': ' + (point.gmvPaise | price)"
+            >
+              <span
+                class="w-full rounded-t-sm bg-forest/70 transition-colors hover:bg-forest"
+                [style.height.%]="barHeight(point.gmvPaise, maxFor('gmvPaise'))"
+              ></span>
+            </div>
+          }
+        </div>
+        <div class="mt-3 flex items-center justify-between text-[11px] text-muted">
+          <span>{{ dashboardData.series[0]?.date | date: 'd MMM' }}</span>
+          <span>{{
+            dashboardData.series[dashboardData.series.length - 1]?.date | date: 'd MMM'
+          }}</span>
+        </div>
+      </article>
+    </div>
+
+    <div class="mt-4 grid gap-4 xl:grid-cols-2">
+      <article class="rounded-panel border border-hairline bg-surface p-6">
+        <p class="text-xs font-semibold uppercase tracking-[0.16em] text-terracotta">
+          Best sellers
+        </p>
+        <h2 class="mt-2 font-display text-3xl text-forest">Top products</h2>
+        @if (dashboardData.topProducts.length) {
+          <div class="mt-5 divide-y divide-hairline">
+            @for (product of dashboardData.topProducts; track product.slug; let index = $index) {
+              <div class="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
+                <span class="w-5 text-center font-mono text-xs text-muted">{{ index + 1 }}</span>
+                @if (product.imageUrl) {
+                  <img
+                    [src]="product.imageUrl"
+                    [alt]="product.title"
+                    class="h-12 w-12 rounded-card border border-hairline object-cover"
+                  />
+                } @else {
+                  <span
+                    class="flex h-12 w-12 items-center justify-center rounded-card bg-canvas font-display text-lg text-forest"
+                  >
+                    S
+                  </span>
+                }
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-sm font-semibold text-forest">{{ product.title }}</p>
+                  <p class="mt-0.5 text-xs text-muted">{{ product.units }} units sold</p>
+                </div>
+                <p class="text-sm font-semibold tabular-nums text-forest">
+                  {{ product.revenuePaise | price }}
+                </p>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="mt-5 text-sm text-muted">No paid orders in this range yet.</p>
+        }
+      </article>
+
+      <article class="rounded-panel border border-hairline bg-surface p-6">
+        <p class="text-xs font-semibold uppercase tracking-[0.16em] text-terracotta">
+          Storefront controls
+        </p>
+        <h2 class="mt-2 font-display text-3xl text-forest">Curate the marketplace</h2>
+        <div class="mt-5 space-y-3">
+          <a
+            routerLink="/admin/homepage"
+            class="flex items-center justify-between gap-4 rounded-control border border-hairline bg-canvas px-4 py-3 transition-colors hover:border-forest/30"
+          >
+            <span>
+              <span class="block text-sm font-semibold text-forest">Homepage editor</span>
+              <span class="mt-0.5 block text-xs text-muted"
+                >Hero copy, section order and visibility</span
+              >
+            </span>
+            <span class="material-symbols-outlined text-forest/40">chevron_right</span>
+          </a>
+          <a
+            routerLink="/admin/categories"
+            class="flex items-center justify-between gap-4 rounded-control border border-hairline bg-canvas px-4 py-3 transition-colors hover:border-forest/30"
+          >
+            <span>
+              <span class="block text-sm font-semibold text-forest">Categories</span>
+              <span class="mt-0.5 block text-xs text-muted"
+                >Add departments, order and visibility</span
+              >
+            </span>
+            <span class="material-symbols-outlined text-forest/40">chevron_right</span>
+          </a>
+          <a
+            routerLink="/admin/products"
+            class="flex items-center justify-between gap-4 rounded-control border border-hairline bg-canvas px-4 py-3 transition-colors hover:border-forest/30"
+          >
+            <span>
+              <span class="block text-sm font-semibold text-forest">Featured products</span>
+              <span class="mt-0.5 block text-xs text-muted">Promote active catalog products</span>
+            </span>
+            <span class="material-symbols-outlined text-forest/40">chevron_right</span>
+          </a>
+        </div>
+      </article>
+    </div>
+  }
+</section>

@@ -12,6 +12,7 @@ const { withTransaction } = require('../../config/db');
 const usersModel = require('../users/model');
 const usersService = require('../users/service');
 const refreshTokenModel = require('./refresh-token.model');
+const analyticsService = require('../analytics/service');
 
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
@@ -43,7 +44,7 @@ const register = async (input, meta = {}) => {
   const passwordHash = await hashPassword(input.password);
 
   try {
-    return await withTransaction(async (client) => {
+    const result = await withTransaction(async (client) => {
       const existing = await usersModel.findUserByEmail(input.email, client);
       if (existing) {
         throw ApiError.conflict('An account with this email already exists');
@@ -64,6 +65,9 @@ const register = async (input, meta = {}) => {
       const tokens = await issueTokens({ user, ...meta, client });
       return { user: sessionUser, ...tokens };
     });
+
+    void analyticsService.recordAuthEvent({ type: 'register', userId: result.user.id });
+    return result;
   } catch (error) {
     if (error.code === '23505') {
       throw ApiError.conflict('An account with this email already exists');
@@ -87,6 +91,7 @@ const login = async (input, meta = {}) => {
   await usersModel.touchLastLogin(user.id);
   const sessionUser = await usersService.getProfile(user.id);
   const tokens = await issueTokens({ user, ...meta });
+  void analyticsService.recordAuthEvent({ type: 'login', userId: user.id });
   return { user: sessionUser, ...tokens };
 };
 

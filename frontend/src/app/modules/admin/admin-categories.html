@@ -1,0 +1,246 @@
+<section class="mx-auto max-w-[1200px] px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+  <div class="flex flex-wrap items-end justify-between gap-5">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">Storefront</p>
+      <h1 class="mt-3 font-display text-4xl text-forest sm:text-5xl">Categories</h1>
+      <p class="mt-3 max-w-2xl text-sm leading-6 text-muted">
+        Add departments, choose their order, and hide any category you do not want customers to see.
+      </p>
+    </div>
+    <a
+      routerLink="/admin/homepage"
+      class="rounded-control border border-hairline bg-surface px-4 py-2 text-sm font-semibold text-forest hover:border-forest/30"
+    >
+      Edit homepage
+    </a>
+  </div>
+
+  @if (message()) {
+    <p
+      class="mt-6 rounded-control border border-forest/20 bg-forest/5 px-4 py-3 text-sm text-forest"
+    >
+      {{ message() }}
+    </p>
+  }
+  @if (errorMessage()) {
+    <p
+      class="mt-6 rounded-control border border-terracotta/30 bg-terracotta/5 px-4 py-3 text-sm text-terracotta"
+    >
+      {{ errorMessage() }}
+    </p>
+  }
+
+  <article class="mt-8 rounded-panel border border-hairline bg-surface p-6">
+    <p class="text-xs font-semibold uppercase tracking-[0.16em] text-terracotta">New category</p>
+    <h2 class="mt-2 font-display text-3xl text-forest">Add a department</h2>
+    <div class="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <label class="block">
+        <span class="text-sm font-medium text-forest">Name</span>
+        <input
+          [value]="newCategory().name"
+          (input)="setNewText('name', $any($event.target).value)"
+          placeholder="Lighting"
+          class="mt-2 w-full rounded-control border border-hairline bg-canvas px-3 py-2.5 text-sm text-ink focus:border-forest focus:outline-none"
+        />
+      </label>
+      <label class="block">
+        <span class="text-sm font-medium text-forest">Slug (optional)</span>
+        <input
+          [value]="newCategory().slug"
+          (input)="setNewText('slug', $any($event.target).value)"
+          placeholder="lighting"
+          class="mt-2 w-full rounded-control border border-hairline bg-canvas px-3 py-2.5 text-sm text-ink focus:border-forest focus:outline-none"
+        />
+      </label>
+      <label class="block">
+        <span class="text-sm font-medium text-forest">Position</span>
+        <input
+          type="number"
+          min="0"
+          [value]="newCategory().position"
+          (input)="setNewPosition($any($event.target).value)"
+          class="mt-2 w-full rounded-control border border-hairline bg-canvas px-3 py-2.5 text-sm text-ink focus:border-forest focus:outline-none"
+        />
+      </label>
+      <label class="block md:col-span-2">
+        <span class="text-sm font-medium text-forest">Description</span>
+        <input
+          [value]="newCategory().description"
+          (input)="setNewText('description', $any($event.target).value)"
+          placeholder="Pendants, lamps and warm light for quiet rooms."
+          class="mt-2 w-full rounded-control border border-hairline bg-canvas px-3 py-2.5 text-sm text-ink focus:border-forest focus:outline-none"
+        />
+      </label>
+      <label class="block">
+        <span class="text-sm font-medium text-forest">Image URL</span>
+        <input
+          [value]="newCategory().imageUrl"
+          (input)="setNewText('imageUrl', $any($event.target).value)"
+          placeholder="https://…"
+          class="mt-2 w-full rounded-control border border-hairline bg-canvas px-3 py-2.5 text-sm text-ink focus:border-forest focus:outline-none"
+        />
+      </label>
+    </div>
+    <div class="mt-5 flex flex-wrap items-center gap-4">
+      <label class="flex items-center gap-2 text-sm text-forest">
+        <input
+          type="checkbox"
+          [checked]="newCategory().isActive"
+          (change)="setNewActive($any($event.target).checked)"
+          class="h-4 w-4 rounded border-hairline"
+        />
+        Visible on the storefront
+      </label>
+      <button
+        type="button"
+        (click)="createCategory()"
+        [disabled]="creating() || newCategory().name.trim().length < 2"
+        class="rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-soft disabled:opacity-60"
+      >
+        {{ creating() ? 'Adding…' : 'Add category' }}
+      </button>
+    </div>
+  </article>
+
+  <div class="mt-8 flex items-end justify-between gap-3">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.16em] text-terracotta">Catalog</p>
+      <h2 class="mt-2 font-display text-3xl text-forest">All categories</h2>
+    </div>
+    <p class="text-sm text-muted">{{ categories.value().length }} total</p>
+  </div>
+
+  @if (categories.status() === 'loading' && !categories.value().length) {
+    <div class="mt-4 space-y-3">
+      @for (index of [1, 2, 3]; track index) {
+        <div class="h-40 animate-pulse rounded-panel bg-surface"></div>
+      }
+    </div>
+  } @else if (categories.status() === 'error') {
+    <div class="mt-4 rounded-panel border border-hairline bg-surface p-8">
+      <p class="text-sm text-terracotta">We could not load categories.</p>
+      <button
+        type="button"
+        (click)="categories.reload()"
+        class="mt-4 rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white"
+      >
+        Retry
+      </button>
+    </div>
+  } @else {
+    <div class="mt-4 space-y-3">
+      @for (category of categories.value(); track category.id) {
+        <article class="rounded-panel border border-hairline bg-surface p-5">
+          <div class="flex flex-wrap items-start gap-4">
+            @if (category.imageUrl) {
+              <img
+                [src]="category.imageUrl"
+                [alt]="category.name"
+                class="h-16 w-16 rounded-card border border-hairline object-cover"
+              />
+            } @else {
+              <span
+                class="flex h-16 w-16 items-center justify-center rounded-card bg-canvas font-display text-xl text-forest"
+              >
+                {{ category.name.slice(0, 1) }}
+              </span>
+            }
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-3">
+                <h3 class="font-display text-2xl text-forest">{{ category.name }}</h3>
+                <span
+                  class="rounded-chip px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.1em]"
+                  [class]="
+                    activeValue(category) ? 'bg-forest/10 text-forest' : 'bg-canvas text-muted'
+                  "
+                >
+                  {{ activeValue(category) ? 'Visible' : 'Hidden' }}
+                </span>
+                <span class="text-xs text-muted">{{ category.productCount }} products</span>
+              </div>
+              <p class="mt-1 font-mono text-xs text-muted">/{{ category.slug }}</p>
+
+              <div class="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                <label class="block">
+                  <span class="text-xs font-medium text-muted">Name</span>
+                  <input
+                    [value]="textValue(category, 'name')"
+                    (input)="stageText(category.id, 'name', $any($event.target).value)"
+                    class="mt-1 w-full rounded-control border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-forest focus:outline-none"
+                  />
+                </label>
+                <label class="block">
+                  <span class="text-xs font-medium text-muted">Slug</span>
+                  <input
+                    [value]="textValue(category, 'slug')"
+                    (input)="stageText(category.id, 'slug', $any($event.target).value)"
+                    class="mt-1 w-full rounded-control border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-forest focus:outline-none"
+                  />
+                </label>
+                <label class="block">
+                  <span class="text-xs font-medium text-muted">Position</span>
+                  <input
+                    type="number"
+                    min="0"
+                    [value]="positionValue(category)"
+                    (input)="stagePosition(category.id, $any($event.target).value)"
+                    class="mt-1 w-full rounded-control border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-forest focus:outline-none"
+                  />
+                </label>
+                <label class="block">
+                  <span class="text-xs font-medium text-muted">Image URL</span>
+                  <input
+                    [value]="textValue(category, 'imageUrl')"
+                    (input)="stageText(category.id, 'imageUrl', $any($event.target).value)"
+                    class="mt-1 w-full rounded-control border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-forest focus:outline-none"
+                  />
+                </label>
+                <label class="block md:col-span-2 xl:col-span-3">
+                  <span class="text-xs font-medium text-muted">Description</span>
+                  <input
+                    [value]="textValue(category, 'description')"
+                    (input)="stageText(category.id, 'description', $any($event.target).value)"
+                    class="mt-1 w-full rounded-control border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-forest focus:outline-none"
+                  />
+                </label>
+                <label class="flex items-center gap-2 self-end pb-2 text-sm text-forest">
+                  <input
+                    type="checkbox"
+                    [checked]="activeValue(category)"
+                    (change)="stageActive(category.id, $any($event.target).checked)"
+                    class="h-4 w-4 rounded border-hairline"
+                  />
+                  Visible
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center justify-end gap-2">
+            @if (hasStage(category)) {
+              <button
+                type="button"
+                (click)="clearStage(category.id)"
+                class="rounded-control border border-hairline px-4 py-2 text-sm font-semibold text-muted"
+              >
+                Cancel
+              </button>
+            }
+            <button
+              type="button"
+              (click)="saveCategory(category)"
+              [disabled]="savingId() === category.id"
+              class="rounded-control bg-forest px-4 py-2 text-sm font-semibold text-white hover:bg-forest-soft disabled:opacity-60"
+            >
+              {{ savingId() === category.id ? 'Saving…' : 'Save category' }}
+            </button>
+          </div>
+        </article>
+      } @empty {
+        <p class="rounded-panel border border-hairline bg-surface p-8 text-sm text-muted">
+          No categories yet. Add the first one above.
+        </p>
+      }
+    </div>
+  }
+</section>

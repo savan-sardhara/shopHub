@@ -12,6 +12,7 @@ const {
   createReturnBody,
   updateReturnStatusBody,
 } = require("../src/modules/returns/validation");
+const { markSeenBody } = require("../src/modules/seller-notifications/validation");
 const { presentReturn } = require("../src/modules/returns/presenter");
 const { presentReviewSummary } = require("../src/modules/reviews/presenter");
 
@@ -93,6 +94,15 @@ describe("return validation", () => {
     expect(
       updateReturnStatusBody.safeParse({ status: "approved" }).success,
     ).toBe(true);
+  });
+});
+
+describe("seller notification validation", () => {
+  it("accepts only supported notification kinds", () => {
+    expect(markSeenBody.safeParse({ kind: "orders" }).success).toBe(true);
+    expect(markSeenBody.safeParse({ kind: "reviews" }).success).toBe(true);
+    expect(markSeenBody.safeParse({ kind: "returns" }).success).toBe(true);
+    expect(markSeenBody.safeParse({ kind: "payments" }).success).toBe(false);
   });
 });
 
@@ -198,5 +208,14 @@ describe("review and return routes", () => {
   it("guards seller notification counts", async () => {
     const response = await request(app).get("/api/v1/seller/notifications");
     expect(response.status).toBe(401);
+  });
+
+  it("validates notification seen kinds before touching the database", async () => {
+    const response = await request(app)
+      .post("/api/v1/seller/notifications/seen")
+      .set("authorization", `Bearer ${accessTokenFor("seller")}`)
+      .send({ kind: "payments" });
+    expect(response.status).toBe(400);
+    expect(response.body.error.details[0].path).toEqual(["body", "kind"]);
   });
 });

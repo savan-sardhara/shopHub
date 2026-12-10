@@ -6,4 +6,9 @@ const getNotifications = async (req, res) => {
   sendSuccess(res, { counts });
 };
 
-module.exports = { getNotifications };
+const markNotificationsSeen = async (req, res) => {
+  const counts = await service.markSeen(req.user.id, req.validated.body.kind);
+  sendSuccess(res, { counts });
+};
+
+module.exports = { getNotifications, markNotificationsSeen };

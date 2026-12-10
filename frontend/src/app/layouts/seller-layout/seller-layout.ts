@@ -6,6 +6,7 @@ import { filter } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import {
   SellerNotificationCounts,
+  SellerNotificationKind,
   SellerNotificationsService,
 } from '../../modules/seller/seller-notifications.service';
 
@@ -80,7 +81,7 @@ export class SellerLayout {
       )
       .subscribe(() => {
         this.menuOpen.set(false);
-        this.loadNotifications();
+        this.loadNotifications(this.notificationKindFor(this.router.url));
       });
 
     this.loadNotifications();
@@ -99,11 +100,26 @@ export class SellerLayout {
     return 0;
   }
 
-  private loadNotifications(): void {
+  private notificationKindFor(url: string): SellerNotificationKind | null {
+    const path = url.split('?')[0].split('#')[0];
+    if (path === '/seller/orders' || path.startsWith('/seller/orders/')) {
+      return 'orders';
+    }
+    if (path === '/seller/reviews') {
+      return 'reviews';
+    }
+    if (path === '/seller/returns') {
+      return 'returns';
+    }
+    return null;
+  }
+
+  private loadNotifications(kind: SellerNotificationKind | null = null): void {
     if (!this.auth.isSeller()) {
       return;
     }
-    this.notifications.getCounts().subscribe({
+    const request = kind ? this.notifications.markSeen(kind) : this.notifications.getCounts();
+    request.subscribe({
       next: (counts) => this.notificationCounts.set(counts),
       error: () => undefined,
     });

@@ -1,57 +1,148 @@
-<div class="flex min-h-dvh flex-col bg-canvas font-body text-ink">
-  <header class="border-b border-hairline bg-ink text-canvas">
-    <div
-      class="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-8 gap-y-4 px-6 py-5 lg:px-10"
+<ng-template #navLinks>
+  <nav class="mt-7 space-y-6" aria-label="Admin console">
+    @for (group of navGroups; track group.label) {
+      <div>
+        <p class="px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-canvas/35">
+          {{ group.label }}
+        </p>
+        <div class="mt-2 space-y-1">
+          @for (item of group.items; track item.path) {
+            <a
+              [routerLink]="item.path"
+              routerLinkActive="bg-canvas text-forest shadow-sm"
+              [routerLinkActiveOptions]="{ exact: item.exact === true }"
+              ariaCurrentWhenActive="page"
+              class="flex items-center gap-3 rounded-control px-3 py-2.5 text-sm font-medium text-canvas/70 transition-colors hover:bg-canvas/10 hover:text-white"
+            >
+              <span class="material-symbols-outlined text-[20px]">{{ item.icon }}</span>
+              <span>{{ item.label }}</span>
+            </a>
+          }
+        </div>
+      </div>
+    }
+  </nav>
+
+  <div class="mt-auto border-t border-canvas/10 pt-5">
+    <div class="rounded-control px-3 py-2">
+      <p class="truncate text-sm font-semibold text-canvas">
+        {{ user()?.fullName || 'Marketplace admin' }}
+      </p>
+      <p class="mt-0.5 truncate text-xs text-canvas/45">
+        {{ user()?.email || 'Admin account' }}
+      </p>
+    </div>
+    <button
+      type="button"
+      (click)="logout()"
+      class="mt-2 flex w-full items-center gap-3 rounded-control px-3 py-2.5 text-left text-sm font-medium text-canvas/60 transition-colors hover:bg-canvas/10 hover:text-white"
     >
-      <a routerLink="/admin" class="font-display text-2xl leading-none" aria-label="Admin console">
-        ShopHub <span class="text-citrus">Admin</span>
-      </a>
-      <nav class="flex items-center gap-6 text-sm font-medium text-canvas/70" aria-label="Admin">
-        <a
-          routerLink="/admin"
-          routerLinkActive="text-white"
-          [routerLinkActiveOptions]="{ exact: true }"
-          class="transition-colors hover:text-white"
-          >Seller applications</a
-        >
-        <a
-          routerLink="/admin/reviews"
-          routerLinkActive="text-white"
-          class="transition-colors hover:text-white"
-          >Reviews</a
-        >
-        <a
-          routerLink="/admin/returns"
-          routerLinkActive="text-white"
-          class="transition-colors hover:text-white"
-          >Returns</a
-        >
-        <a routerLink="/shop" class="transition-colors hover:text-white">Storefront</a>
-        <a routerLink="/account" class="transition-colors hover:text-white">Account</a>
-      </nav>
-      <div class="ml-auto flex items-center gap-4 text-sm">
-        <span class="hidden text-canvas/60 sm:inline">{{ user()?.email }}</span>
+      <span class="material-symbols-outlined text-[20px]">logout</span>
+      Sign out
+    </button>
+  </div>
+</ng-template>
+
+<div class="min-h-dvh bg-canvas text-ink lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
+  <aside
+    class="hidden border-r border-forest-soft/30 bg-forest px-4 py-6 text-canvas lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto"
+  >
+    <a
+      routerLink="/admin"
+      class="px-3 font-display text-2xl leading-none"
+      aria-label="Admin console"
+    >
+      ShopHub <span class="text-citrus">Admin</span>
+    </a>
+    <div class="flex min-h-0 flex-1 flex-col">
+      <div [ngTemplateOutlet]="navLinks"></div>
+    </div>
+  </aside>
+
+  <div class="min-w-0">
+    <header
+      class="sticky top-0 z-30 border-b border-hairline bg-canvas/90 px-4 py-3 backdrop-blur sm:px-6 lg:px-10"
+    >
+      <div class="flex items-center gap-3">
         <button
           type="button"
-          (click)="logout()"
-          class="rounded-control border border-canvas/20 px-4 py-2 font-semibold text-canvas transition-colors hover:bg-canvas/10"
+          (click)="openMenu()"
+          class="flex h-10 w-10 items-center justify-center rounded-control border border-hairline text-forest lg:hidden"
+          aria-label="Open admin menu"
         >
-          Sign out
+          <span class="material-symbols-outlined">menu</span>
+        </button>
+        <a
+          routerLink="/admin"
+          class="font-display text-xl leading-none text-forest lg:hidden"
+          aria-label="Admin console"
+        >
+          ShopHub <span class="text-terracotta">Admin</span>
+        </a>
+        <div class="hidden min-w-0 lg:block">
+          <p class="truncate text-sm font-semibold text-forest">Storefront operations</p>
+          <p class="truncate text-xs text-muted">Merchandising and seller onboarding</p>
+        </div>
+        <div class="ml-auto flex items-center gap-2 sm:gap-3">
+          <span class="hidden text-xs text-muted sm:inline">{{ user()?.email }}</span>
+          <button
+            type="button"
+            (click)="logout()"
+            class="rounded-control bg-forest px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-forest-soft"
+          >
+            Sign out
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <router-outlet />
+    </main>
+
+    <footer class="border-t border-hairline bg-surface">
+      <div
+        class="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 px-6 py-6 text-xs text-muted lg:px-10"
+      >
+        <p class="font-display text-lg text-forest">ShopHub</p>
+        <p>Storefront back office · curate the marketplace customers see.</p>
+      </div>
+    </footer>
+  </div>
+</div>
+
+@if (menuOpen()) {
+  <div class="fixed inset-0 z-50 lg:hidden">
+    <button
+      type="button"
+      (click)="closeMenu()"
+      class="absolute inset-0 bg-ink/45 backdrop-blur-[1px]"
+      aria-label="Close admin menu"
+    ></button>
+    <aside
+      class="absolute inset-y-0 left-0 flex w-[86%] max-w-xs flex-col overflow-y-auto bg-forest px-4 py-6 text-canvas shadow-2xl"
+      aria-label="Admin navigation"
+    >
+      <div class="flex items-center justify-between gap-3 px-1">
+        <a
+          routerLink="/admin"
+          class="font-display text-2xl leading-none"
+          aria-label="Admin console"
+        >
+          ShopHub <span class="text-citrus">Admin</span>
+        </a>
+        <button
+          type="button"
+          (click)="closeMenu()"
+          class="flex h-10 w-10 items-center justify-center rounded-control border border-canvas/15 text-canvas/70"
+          aria-label="Close admin menu"
+        >
+          <span class="material-symbols-outlined">close</span>
         </button>
       </div>
-    </div>
-  </header>
-
-  <main class="flex-1">
-    <router-outlet />
-  </main>
-
-  <footer class="border-t border-hairline bg-surface">
-    <div
-      class="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 py-6 text-xs text-muted lg:px-10"
-    >
-      <p class="font-display text-lg text-forest">ShopHub</p>
-      <p>Internal back office · handle seller data with care.</p>
-    </div>
-  </footer>
-</div>
+      <div class="flex min-h-0 flex-1 flex-col">
+        <div [ngTemplateOutlet]="navLinks"></div>
+      </div>
+    </aside>
+  </div>
+}

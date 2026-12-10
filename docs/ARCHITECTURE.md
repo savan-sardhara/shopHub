@@ -1,6 +1,6 @@
 # Shop-Hub — Architecture & Decisions
 
-> Status: **Reviews, returns, seller badges, and admin oversight implemented on 2026-12-10.** Live card capture/refund and return refunds are verified; a public webhook tunnel smoke test is still pending. The customer storefront UX slice, seller product tools (listing CRUD, stock, presigned image upload, 4-image cap, archive/restore), persistent seller console shell, dashboard inventory/order summaries, seller orders, payments, refunds, settings, reviews/ratings, returns, and seller notifications are implemented and verified.
+> Status: **Marketplace Phase 1 plus admin storefront merchandising complete on 2026-12-10.** Seller notification read-state, the seller-style admin console/dashboard, first-party traffic analytics, and admin homepage/category/featured-product controls are implemented and verified. Admin review/return oversight was retired; sellers own those queues. Live card capture/refund and return refunds are verified; a public webhook tunnel smoke test is still pending. Marketplace Phase 2 (commission snapshots + admin operations) has not started; see `docs/PHASED-ROADMAP.md`.
 > This file is the source of truth for scope and conventions.
 
 ## Product goal
@@ -47,8 +47,10 @@ Core principle: **bounded feature modules + infrastructure adapters**. Features 
 | `payments`                                             | Razorpay integration via adapter, webhooks, refunds                 | Implemented                               |
 | `reviews`                                              | purchase-gated product ratings/reviews, helpful votes, seller replies | Implemented                             |
 | `returns`                                              | post-delivery return requests, seller decisions, partial refunds    | Implemented                               |
-| `seller-notifications`                                 | sidebar badge counts (orders, reviews, returns)                     | Implemented                               |
-| `admin`                                                | seller moderation, review moderation, return oversight              | Implemented                               |
+| `seller-notifications`                                 | unread-since-last-visit badge counts (orders, reviews, returns)     | Implemented                               |
+| `analytics`                                            | first-party page-view ingestion, anonymous traffic events           | Implemented                               |
+| `homepage`                                             | public homepage hero/sections from admin-managed config              | Implemented                               |
+| `admin`                                                | dashboard, seller moderation, category/product/homepage controls    | Implemented                               |
 | `uploads`                                              | presigned upload URL issuance                                       | Implemented for seller product images     |
 | `notifications`                                        | email via mailer adapter (console/SMTP), domain events              | Implemented (payment emails)              |
 
@@ -80,7 +82,7 @@ Health endpoints:
 ```
 src/app/
   core/       auth state, interceptors, guards, identity + catalog + cart/order +
-              seller-product + seller-order models, pricing, wishlist
+              seller-product + seller-order models, pricing, wishlist, analytics
   shared/     dumb UI (price pipe, product-card)
   layouts/    storefront, account, seller (persistent sidebar/drawer), admin shells
   modules/
@@ -103,8 +105,9 @@ src/app/
                 seller-settings.*, seller.service.ts, seller-products.service.ts,
                 seller-orders.service.ts, seller-notifications.service.ts,
                 seller-status.ts, seller.routes.ts)
-    admin/      seller moderation, review moderation, return oversight
-                (admin.*, admin-reviews.*, admin-returns.*, admin.service.ts,
+    admin/      dashboard, seller moderation, storefront merchandising
+                (admin-dashboard.*, admin-sellers.*, admin-homepage.*,
+                admin-categories.*, admin-products.*, admin.service.ts,
                 admin.routes.ts)
 ```
 
@@ -125,14 +128,17 @@ Implemented:
 - `core/models/review.models.ts` + `modules/reviews/reviews.service.ts` — review summary/items/viewer types and public
   review/vote client; `modules/reviews/product-reviews.*` embeds rating distribution, paginated reviews, review form,
   and seller replies on the product page.
-- `core/models/return.models.ts` + `modules/returns/returns.service.ts` — customer/seller/admin return types and API
-  client for order return requests, seller decisions/refunds, and admin oversight.
+- `core/models/return.models.ts` + `modules/returns/returns.service.ts` — customer/seller return types and API
+  client for order return requests and seller decisions/refunds.
 - `shared/ui/confirm-dialog/` — global accessible confirm/reason dialog used by cancellation, archive, delete,
   return decisions/refunds, and moderation; never use native `confirm`/`alert`.
 - `core/models/seller-order.models.ts` + `modules/seller/seller-orders.service.ts` — seller order/payment/refund
   types, filters and API client for `/seller/orders`, `/seller/payments`, `/seller/refunds`.
 - `core/utils/pricing.ts` — frontend shipping/totals helper matching backend thresholds.
 - `core/wishlist/wishlist.service.ts` — local-storage saved pieces (`shophub_wishlist`, max 100).
+- `core/analytics/analytics.service.ts` — browser-only first-party traffic tracking: anonymous visitor ID in
+  `localStorage`, 30-minute session ID in `sessionStorage`, router `NavigationEnd` capture, query/hash stripping,
+  dynamic-path normalization, `/admin` + `/seller` exclusion, and `keepalive` batch posts.
 - `shared/ui/price.pipe.ts` — paise → INR (`₹14,999`) formatting.
 - `core/models/catalog.models.ts` mirrors `ratingAverage`/`reviewCount` from published reviews for cards and detail.
 - `shared/ui/product-card/` — reusable card with quick add-to-bag and save/unsave.
@@ -141,9 +147,11 @@ Implemented:
 - `layouts/account-layout/` — shared customer account shell with persistent section nav (Overview/Orders/Saved/
   Addresses/Profile), route-aware active states, and a single router outlet for `/account`, `/orders`, and `/wishlist`.
 - `layouts/seller-layout/` — protected seller console with persistent desktop sidebar, mobile drawer, active
-  navigation, Add product CTA, store switch/link, and account/marketplace links.
-- `layouts/admin-layout/` — protected admin console shell.
-- `modules/home/` — live categories + featured products; loading/error/empty states.
+  navigation, Add product CTA, store switch/link, account/marketplace links, and unread-since-last-visit badges.
+- `layouts/admin-layout/` — protected seller-style admin console shell with persistent sidebar, mobile drawer,
+  sticky header, sign-out, and no storefront/account/marketplace links; groups Dashboard, Storefront, and Sellers.
+- `modules/home/` — renders the public homepage config: hero, ordered visible sections, live categories and
+  featured products, loading/error/empty states.
 - `modules/catalog/` — `/shop` listing (category chips, search, price range, featured toggle, sort,
   pagination) and `/product/:slug` detail (gallery, attributes, stock, quantity, add-to-bag, buy now, save, related).
 - `modules/search/` — `/search?q=...` results page with category shortcuts and product grid.
@@ -156,14 +164,16 @@ Implemented:
 - `modules/auth/`, `modules/account/`, `modules/seller/`, `modules/admin/` — login/register, account overview with
   profile edit (name/email/phone) + addresses; seller apply/status/dashboard, product list/create/edit with
   presigned image upload (max 4, cover-first) and archive/restore, seller order fulfilment, payments, refunds and
-  store settings; admin approve/reject moderation.
+  store settings; admin dashboard KPIs/traffic/sales series/storefront controls, seller approve/reject moderation,
+  homepage editing, category management, and featured-product curation.
 - Root `app.routes.ts` — lazy-loads features; storefront routes first, then the shared account shell for
   `/account` + `/orders` (guarded) and `/wishlist` (public), `/seller/apply`, top-level `/seller` + `/admin` guarded
   layouts, and a global wildcard last.
 - `app.routes.server.ts` — public catalog/home/detail use `RenderMode.Server`; cart/checkout/orders and auth/account/
   seller/admin use `RenderMode.Client` (browser session/cookie state).
-- `app.config.ts` — `provideHttpClient(withFetch(), withInterceptors([...]))` and a browser-only auth
-  initializer that restores the session before bootstrap when a session hint exists.
+- `app.config.ts` — `provideHttpClient(withFetch(), withInterceptors([...]))`, a browser-only auth
+  initializer that restores the session before bootstrap when a session hint exists, and a browser-only analytics
+  initializer (never runs during SSR).
 
 Rules:
 
@@ -248,21 +258,24 @@ Identity endpoints:
 | GET          | `/api/v1/seller/reviews`         | own-product reviews (`status`, rating, page)      |
 | GET          | `/api/v1/seller/reviews/stats`   | review totals, average, unanswered count          |
 | POST         | `/api/v1/seller/reviews/:id/reply` | publish or edit the seller reply                |
-| GET          | `/api/v1/seller/notifications`   | badge counts for orders/reviews/returns           |
+| GET          | `/api/v1/seller/notifications`   | unread-since-last-visit badge counts              |
+| POST         | `/api/v1/seller/notifications/seen` | mark `{ kind }` seen; returns fresh counts     |
+| GET          | `/api/v1/admin/dashboard`        | traffic/orders/sellers/storefront (`days=7\|30\|90`) |
 | GET          | `/api/v1/admin/sellers`          | moderation list (`status`, `page`, `limit`)       |
 | PATCH        | `/api/v1/admin/sellers/:id`      | approve/reject; rejection reason required         |
-| GET          | `/api/v1/admin/reviews`          | review moderation list/filter                     |
-| PATCH        | `/api/v1/admin/reviews/:id`      | hide/publish a review                             |
-| GET          | `/api/v1/admin/returns`          | return oversight list/filter                      |
-| PATCH        | `/api/v1/admin/returns/:id/status` | approve/decline a return                        |
-| POST         | `/api/v1/admin/returns/:id/refund` | refund an approved return; restores stock      |
+| GET/POST/PATCH | `/api/v1/admin/categories`     | list/create/update category order + visibility     |
+| GET          | `/api/v1/admin/products`         | catalog search/filter, includes seller + status   |
+| PATCH        | `/api/v1/admin/products/:id/featured` | feature/unfeature an active product         |
+| GET/PATCH    | `/api/v1/admin/homepage`         | read/update homepage hero and section config      |
+| GET          | `/api/v1/homepage`               | public homepage hero + visible sections           |
+| POST         | `/api/v1/analytics/events`       | public page-view batch (1–20); returns 202        |
 
 - Passwords use bcrypt. Access/refresh JWTs carry explicit `type` claims; refresh tokens are stored as
   SHA-256 hashes and rotated atomically. Refresh cookie is httpOnly/`SameSite=Lax`/secure in production at
   `config.auth.refreshCookiePath` (`/api/v1/auth`).
 - Roles are `customer|seller|admin`; approved sellers get role `seller`; rejection demotes to `customer` and archives
   the seller's live/draft products. Archived products can be restored to draft by the seller. Admin seller moderation
-  is implemented; broader admin operations remain Phase 5.
+  is implemented; broader admin operations are Marketplace Phase 2 in `docs/PHASED-ROADMAP.md`.
 - Seller product writes require an approved seller profile. List/detail/update/archive are scoped by
   `products.seller_id`; uploads are presigned with the public MinIO endpoint for browser PUTs.
 - `/seller/products/stats` returns `total`, `active`, `draft`, `archived`, `outOfStock`, `lowStock`,
@@ -279,8 +292,19 @@ Identity endpoints:
   not a bank payout ledger.
 - Seller settings add support email/phone, processing days, return window, shipping/return policy text, and
   new-order/low-stock notification flags on `seller_profiles`.
-- `GET /seller/notifications` returns `{ counts: { newOrders, unansweredReviews, pendingReturns } }` for the seller
-  sidebar badges.
+- Seller badges mean new activity since the seller last opened that page. `GET /seller/notifications` filters paid
+  non-cancelled orders, published unanswered reviews, and requested returns newer than `seller_notification_views`;
+  no row means all current activity. `POST /seller/notifications/seen` upserts `{ kind, last_seen_at }` and returns
+  fresh counts. The seller layout marks `orders|reviews|returns` seen on entering the matching page.
+- `GET /admin/dashboard?days=7|30|90` aggregates first-party traffic, orders/paid orders/GMV/AOV, seller counts,
+  active/featured products, active categories, a Kolkata-local daily series, and top products. Recent orders,
+  refund totals, and seller review/return queues are intentionally omitted.
+- `GET /homepage` resolves the admin-managed homepage config into visible sections in admin order. Categories are
+  loaded from active categories; the featured section loads active `is_featured` products. Admin config lives in the
+  `homepage_settings` singleton; category imagery uses `categories.image_url` with `image_key` fallback.
+- `POST /analytics/events` accepts 1–20 anonymous page views and returns 202; auth records `login`/`register`
+  server-side. Events store visitor/session IDs, path, optional referrer, and user ID only — no IP or user-agent.
+  The browser tracker runs after hydration, skips `/admin` + `/seller`, and normalizes dynamic paths.
 - Product image uploads allow 1–4 images; the first image is the storefront cover. The form supports explicit file
   picking, drag/drop, sequential presigned PUTs, progress and per-file errors.
 
@@ -335,6 +359,8 @@ Reviews & returns rules:
 
 ## Roadmap
 
+Product-marketplace phases live in `docs/PHASED-ROADMAP.md`. The numbered Phases 0–4 below are historical build phases.
+
 - ✅ **Phase 0 — Foundations (done)**: env validation, `/api/v1`, middleware, utils, infra adapters, logging, MinIO compose + bootstrap, backend tests, frontend `core/`, `layouts/`, environments, interceptors, Tailwind design tokens, storefront shell.
 - ✅ **Phase 1 — Catalog slice (done)**: categories/products/images migration, 8-category/40-product seed with MinIO images, public endpoints, search/category/price/featured filters, sort, pagination, SSR home/list/detail, reusable product card.
 - ✅ **Phase 2 — Identity (done)**: single `users` + roles, bcrypt auth, JWT access + rotating refresh cookies, profile/address CRUD, seller onboarding, admin seller moderation, customer/seller/admin layouts and guards.
@@ -344,9 +370,12 @@ Reviews & returns rules:
 - ✅ **Customer storefront UX slice (done)**: header search/active nav + mobile bottom nav, `/search`, `/wishlist`, product-card quick add/save, product-detail buy now, cart per-item buy now, partial checkout via `itemIds`, account sidebar/profile edit, and scroll restoration.
 - ✅ **Seller product tools slice (done)**: `products.seller_id`, approved-seller product list/create/edit, stock updates, presigned MinIO image uploads, draft/active publishing, archive/restore, and automatic archiving when an admin rejects a seller.
 - ✅ **Seller operations slice (done)**: persistent seller sidebar/mobile drawer, dashboard order/refund summary, seller orders with fulfilment transitions, pre-shipment refunds, payment/refund visibility, and store settings.
-- ✅ **Reviews & returns slice (done)**: purchase-gated reviews/ratings with votes and seller replies, customer return requests after delivery, seller approve/decline/refund with stock restoration and partial-safe payment state, seller sidebar badges, admin review/return oversight, and shared confirm/reason modals.
-- **Phase 5 — Remaining seller/admin polish, storefront seller attribution, richer home and product-detail actions, production hardening.**
-- **Phase 6 — Infra hardening**: queue, observability, rate limits, production storage.
+- ✅ **Reviews & returns slice (done)**: purchase-gated reviews/ratings with votes and seller replies, customer return requests after delivery, seller approve/decline/refund with stock restoration and partial-safe payment state, seller-owned review/return handling, and shared confirm/reason modals.
+- ✅ **Marketplace Phase 1 — notification/admin/analytics foundation (done)**: unread-since-last-visit seller badges, seller-style admin shell + dashboard, seller moderation split to `/admin/sellers`, first-party traffic analytics, and admin dashboard aggregation.
+- ✅ **Admin storefront merchandising slice (done)**: public homepage config API, admin hero/section editor, category CRUD/order/visibility, featured-product curation, and a config-driven storefront home; retired admin review/return oversight.
+- **Marketplace Phase 2 — commission truth + admin operations (not started)**: commission snapshots, admin customer/order/payment/refund/settings/audit surfaces, and platform/mixed-order fulfilment.
+- **Marketplace Phase 3 — marketplace connectivity and polish (not started)**: public seller stores, seller attribution, and remaining customer/seller/admin navigation gaps.
+- **Infra hardening (deferred)**: queue, observability, rate limits, production storage.
 
 ## Design system — ShopHub
 
@@ -371,17 +400,21 @@ Summary:
 
 ## Current repo state
 
-- Backend: Phases 1–4 plus the customer, seller product/operations, and reviews/returns slices complete. `example`,
-  `catalog`, `auth`, `users`, `sellers`, `seller-products`, `seller-orders`, `reviews`, `returns`,
-  `seller-notifications`, `admin`, `cart`, `orders`, and `payments` use the layered/validated pattern. 8 categories and
-  40 products are seeded into Postgres with generated SVG images in MinIO. Identity migration plus 5 deterministic
-  demo users and 3 seller profiles are seeded. 110 vitest + supertest tests pass.
-- Frontend: Phases 1–4 plus the customer, seller, and reviews/returns slices complete. Home, `/shop`, `/search`,
-  `/wishlist`, and `/product/:slug` are implemented; cart, checkout, orders, login/register, account profile +
-  addresses, seller apply/dashboard + inventory/order summaries, product tools, seller orders/returns/reviews/
-  payments/refunds/settings, and admin seller/review/return management are client-rendered with guards. Checkout
-  opens Razorpay Standard Checkout; order detail supports retry/cancel and return requests. Production build
-  succeeds; 27 vitest tests pass.
+- Backend: Phases 1–4 plus the customer, seller product/operations, reviews/returns, Marketplace Phase 1, and admin
+  storefront merchandising slices complete. `example`, `catalog`, `homepage`, `auth`, `users`, `sellers`,
+  `seller-products`, `seller-orders`, `reviews`, `returns`, `seller-notifications`, `analytics`, `admin`, `cart`,
+  `orders`, and `payments` use the
+  layered/validated pattern. 8 categories and 40 products are seeded into Postgres with generated SVG images in
+  MinIO. Identity migration plus 5 deterministic demo users and 3 seller profiles are seeded. 120 vitest + supertest
+  tests pass.
+- Frontend: Phases 1–4 plus the customer, seller, reviews/returns, Marketplace Phase 1, and admin merchandising
+  slices complete. Home,
+  `/shop`, `/search`, `/wishlist`, and `/product/:slug` are implemented; cart, checkout, orders, login/register,
+  account profile + addresses, seller apply/dashboard + inventory/order summaries, product tools, seller
+  orders/returns/reviews/payments/refunds/settings, admin dashboard + seller moderation + homepage/category/featured
+  product controls, and
+  browser-only first-party analytics are client-rendered with guards. Checkout opens Razorpay Standard Checkout;
+  order detail supports retry/cancel and return requests. Production build succeeds; 30 vitest tests pass.
 - Compose: Postgres + MinIO + backend. Backend auto-runs migrations, storage bootstrap, then hot-reload dev server.
   Seed with `npm run seed` inside `Backend/`.
 - MinIO verified for presigned upload, public read, CORS preflight, delete, and seeded catalog images.
@@ -407,9 +440,16 @@ Summary:
   persistent sidebar/mobile drawer, dashboard summaries, paid Razorpay test order visibility, `placed → confirmed`
   fulfilment transition, full pre-shipment refund, and payment/refund visibility. The refund restored product stock.
 - Reviews and returns verified on 2026-12-10: delivered-order review create, public rating summary, seller reply,
-  admin hide/publish, customer return request, seller approve, seller refund via Razorpay test mode, stock restore,
-  and admin return oversight. API and browser smoke tests pass; seller badge counts returned zero after the test
-  actions were resolved, so a positive pending-badge browser check remains optional.
+  customer return request, seller approve, seller refund via Razorpay test mode, and stock restore. Admin review/return
+  oversight was later retired; sellers own those queues.
+- Marketplace Phase 1 verified on 2026-12-10: the seller sidebar showed unread order badges, cleared on entering
+  `/seller/orders`, and reappeared when activity was newer than the last visit; `/admin` rendered KPIs, traffic,
+  daily bars, top products, and storefront controls; storefront navigation created a new analytics visitor/session
+  and incremented page views/logins in the dashboard. Phase 1 migrations applied successfully.
+- Admin storefront merchandising verified on 2026-12-10: `/admin/homepage` loaded and saved hero/section config;
+  `/admin/categories` listed categories with editable order/visibility; `/admin/products` searched the catalog,
+  toggled an active product's featured state, and restored it; the public homepage rendered the saved hero and
+  sections from `GET /homepage`. Backend `124` tests, frontend `30` tests, and the production build pass.
 
 ## Known gotchas
 
@@ -434,8 +474,8 @@ Summary:
   products are read-only until restored to draft, after which they can be edited and reactivated.
 - Existing seeded catalog products have `seller_id = NULL` (platform-owned); only seller-created products are scoped to
   a store.
-- Order history is customer-owned only; there is no admin order-management UI yet. Admin review/return oversight
-  exists, but there is no general admin order console.
+- Order history is customer-owned only; there is no admin order-management UI yet. Admin no longer exposes
+  review/return oversight; sellers own those queues, and admin focuses on storefront merchandising.
 - Reviews are one per product/customer and require a delivered purchase; moderation changes `status`, never deletes.
   Helpful votes are unique per customer and self-voting is blocked.
 - Returns are one-per-order-item, full-line, and post-delivery only. They are not order cancellations: refunding a
@@ -452,6 +492,7 @@ Summary:
   expiries/cancellations but not for paid refunds.
 - The frontend only attempts session restore when the `shophub_has_session` localStorage hint exists; guests therefore avoid a noisy 401 on boot. Stale hints clear on failed refresh.
 - Auth/protected routes are `RenderMode.Client`; SSR cannot read the browser session. The storefront header gates auth UI until hydration to avoid mismatches, and the auth initializer is browser-only.
+- First-party analytics is browser-only, uses `keepalive` batch posts, and skips `/admin` + `/seller`; keep the tracker and admin aggregation paths in sync when adding customer routes.
 - Seed users are deterministic and `npm run seed:users` upserts them; use `SEED_PASSWORD` in non-dev environments and never run seed scripts in production.
 - Dynamic SSR routes must not stay `RenderMode.Prerender`; use `Server`/`Client` for DB-backed pages.
 - `zod` strips unknown keys by default; use `.strict()` when a payload must be closed.

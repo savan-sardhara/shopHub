@@ -1,0 +1,189 @@
+<section class="mx-auto max-w-[1200px] px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+  <div class="flex flex-wrap items-end justify-between gap-5">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">Storefront</p>
+      <h1 class="mt-3 font-display text-4xl text-forest sm:text-5xl">Featured products</h1>
+      <p class="mt-3 max-w-2xl text-sm leading-6 text-muted">
+        Promote active products into the homepage edit and the shop's featured filter.
+      </p>
+    </div>
+    <a
+      routerLink="/admin/homepage"
+      class="rounded-control border border-hairline bg-surface px-4 py-2 text-sm font-semibold text-forest hover:border-forest/30"
+    >
+      Edit homepage
+    </a>
+  </div>
+
+  @if (message()) {
+    <p
+      class="mt-6 rounded-control border border-forest/20 bg-forest/5 px-4 py-3 text-sm text-forest"
+    >
+      {{ message() }}
+    </p>
+  }
+  @if (errorMessage()) {
+    <p
+      class="mt-6 rounded-control border border-terracotta/30 bg-terracotta/5 px-4 py-3 text-sm text-terracotta"
+    >
+      {{ errorMessage() }}
+    </p>
+  }
+
+  <div class="mt-8 rounded-panel border border-hairline bg-surface p-4 sm:p-5">
+    <div class="grid gap-3 md:grid-cols-[1fr_180px_180px]">
+      <label class="block">
+        <span class="text-xs font-medium text-muted">Search catalog</span>
+        <input
+          [value]="query()"
+          (input)="setQuery($any($event.target).value)"
+          placeholder="Product title, brand or slug"
+          class="mt-1 w-full rounded-control border border-hairline bg-canvas px-3 py-2.5 text-sm text-ink focus:border-forest focus:outline-none"
+        />
+      </label>
+      <label class="block">
+        <span class="text-xs font-medium text-muted">Status</span>
+        <select
+          [value]="status()"
+          (change)="setStatus($any($event.target).value)"
+          class="mt-1 w-full rounded-control border border-hairline bg-canvas px-3 py-2.5 text-sm text-ink focus:border-forest focus:outline-none"
+        >
+          <option value="">All statuses</option>
+          <option value="active">Active</option>
+          <option value="draft">Draft</option>
+          <option value="archived">Archived</option>
+        </select>
+      </label>
+      <label class="block">
+        <span class="text-xs font-medium text-muted">Featured</span>
+        <select
+          [value]="featured()"
+          (change)="setFeatured($any($event.target).value)"
+          class="mt-1 w-full rounded-control border border-hairline bg-canvas px-3 py-2.5 text-sm text-ink focus:border-forest focus:outline-none"
+        >
+          <option value="">All products</option>
+          <option value="true">Featured only</option>
+          <option value="false">Not featured</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <div class="mt-6 flex items-center justify-between gap-3">
+    <p class="text-sm text-muted">{{ meta().total }} products</p>
+    <p class="text-xs uppercase tracking-[0.14em] text-muted">
+      Page {{ meta().page }} of {{ meta().totalPages || 1 }}
+    </p>
+  </div>
+
+  @if (isLoading() && !products.value().items.length) {
+    <div class="mt-4 space-y-3">
+      @for (index of [1, 2, 3, 4]; track index) {
+        <div class="h-24 animate-pulse rounded-panel bg-surface"></div>
+      }
+    </div>
+  } @else if (products.status() === 'error') {
+    <div class="mt-4 rounded-panel border border-hairline bg-surface p-8">
+      <p class="text-sm text-terracotta">We could not load the catalog.</p>
+      <button
+        type="button"
+        (click)="products.reload()"
+        class="mt-4 rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white"
+      >
+        Retry
+      </button>
+    </div>
+  } @else {
+    <div class="mt-4 divide-y divide-hairline rounded-panel border border-hairline bg-surface">
+      @for (product of products.value().items; track product.id) {
+        <article class="flex flex-wrap items-center gap-4 p-4 sm:p-5">
+          @if (product.primaryImageUrl) {
+            <img
+              [src]="product.primaryImageUrl"
+              [alt]="product.title"
+              class="h-16 w-16 rounded-card border border-hairline object-cover"
+            />
+          } @else {
+            <span
+              class="flex h-16 w-16 items-center justify-center rounded-card bg-canvas font-display text-xl text-forest"
+            >
+              {{ product.title.slice(0, 1) }}
+            </span>
+          }
+
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="truncate text-sm font-semibold text-forest">{{ product.title }}</h2>
+              <span
+                class="rounded-chip px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em]"
+                [class]="statusTone(product.status)"
+              >
+                {{ product.status }}
+              </span>
+              @if (product.isFeatured) {
+                <span
+                  class="rounded-chip bg-citrus px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-forest"
+                >
+                  Featured
+                </span>
+              }
+            </div>
+            <p class="mt-1 text-xs text-muted">
+              {{ product.brand }} · {{ product.category.name }} ·
+              {{ product.sellerStoreName || 'ShopHub catalog' }}
+            </p>
+            <p class="mt-1 text-xs text-muted">
+              {{ product.pricePaise | price }} · {{ product.stockQuantity }} in stock
+            </p>
+          </div>
+
+          <div class="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
+            <span class="text-xs text-muted">
+              {{ product.isFeatured ? 'On the homepage edit' : 'Not featured' }}
+            </span>
+            <button
+              type="button"
+              (click)="toggleFeatured(product)"
+              [disabled]="
+                togglingId() === product.id || (product.status !== 'active' && !product.isFeatured)
+              "
+              class="rounded-control border px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-40"
+              [class]="
+                product.isFeatured
+                  ? 'border-terracotta/30 bg-terracotta/5 text-terracotta'
+                  : 'border-forest/25 bg-forest/5 text-forest'
+              "
+            >
+              {{
+                togglingId() === product.id ? 'Saving…' : product.isFeatured ? 'Remove' : 'Feature'
+              }}
+            </button>
+          </div>
+        </article>
+      } @empty {
+        <p class="p-8 text-sm text-muted">No products match these filters.</p>
+      }
+    </div>
+  }
+
+  @if (meta().totalPages > 1) {
+    <div class="mt-5 flex items-center justify-end gap-2">
+      <button
+        type="button"
+        (click)="previousPage()"
+        [disabled]="meta().page <= 1"
+        class="rounded-control border border-hairline bg-surface px-4 py-2 text-sm font-semibold text-forest disabled:opacity-40"
+      >
+        Previous
+      </button>
+      <button
+        type="button"
+        (click)="nextPage()"
+        [disabled]="meta().page >= meta().totalPages"
+        class="rounded-control border border-hairline bg-surface px-4 py-2 text-sm font-semibold text-forest disabled:opacity-40"
+      >
+        Next
+      </button>
+    </div>
+  }
+</section>

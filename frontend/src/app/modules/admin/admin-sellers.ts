@@ -12,11 +12,11 @@ const statusTabs: Array<{ label: string; value: SellerStatus }> = [
 ];
 
 @Component({
-  selector: 'app-admin',
+  selector: 'app-admin-sellers',
   imports: [],
-  templateUrl: './admin.html',
+  templateUrl: './admin-sellers.html',
 })
-export class AdminPage {
+export class AdminSellersPage {
   private readonly admin = inject(AdminService);
 
   protected readonly tabs = statusTabs;

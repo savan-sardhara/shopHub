@@ -3,14 +3,22 @@ import { Routes } from '@angular/router';
 export const ADMIN_ROUTES: Routes = [
   {
     path: '',
-    loadComponent: () => import('./admin').then((module) => module.AdminPage),
+    loadComponent: () => import('./admin-dashboard').then((module) => module.AdminDashboardPage),
   },
   {
-    path: 'reviews',
-    loadComponent: () => import('./admin-reviews').then((module) => module.AdminReviewsPage),
+    path: 'homepage',
+    loadComponent: () => import('./admin-homepage').then((module) => module.AdminHomepagePage),
   },
   {
-    path: 'returns',
-    loadComponent: () => import('./admin-returns').then((module) => module.AdminReturnsPage),
+    path: 'categories',
+    loadComponent: () => import('./admin-categories').then((module) => module.AdminCategoriesPage),
+  },
+  {
+    path: 'products',
+    loadComponent: () => import('./admin-products').then((module) => module.AdminProductsPage),
+  },
+  {
+    path: 'sellers',
+    loadComponent: () => import('./admin-sellers').then((module) => module.AdminSellersPage),
   },
 ];
