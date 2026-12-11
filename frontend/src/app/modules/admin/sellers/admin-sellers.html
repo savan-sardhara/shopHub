@@ -2,9 +2,9 @@
   <div class="flex flex-wrap items-end justify-between gap-5">
     <div>
       <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">Admin console</p>
-      <h1 class="mt-3 font-display text-5xl text-forest">Seller applications</h1>
+      <h1 class="mt-3 font-display text-5xl text-forest">Sellers</h1>
       <p class="mt-3 text-sm text-muted">
-        Review storefront requests and keep the marketplace curated.
+        Review store applications and manage approved seller stores.
       </p>
     </div>
     <p class="text-sm text-muted">{{ meta().total }} in this queue</p>
@@ -50,7 +50,7 @@
     </div>
   } @else if (sellers.status() === 'error') {
     <div class="mt-6 rounded-panel border border-hairline bg-surface p-8">
-      <p class="text-sm text-terracotta">We could not load seller applications.</p>
+      <p class="text-sm text-terracotta">We could not load sellers.</p>
       <button
         type="button"
         (click)="sellers.reload()"
@@ -90,7 +90,7 @@
                 [routerLink]="['/admin/sellers', seller.id]"
                 class="rounded-control border border-hairline bg-canvas px-4 py-2 text-sm font-semibold text-forest hover:border-forest/30"
               >
-                Open profile
+                {{ seller.status === 'approved' ? 'Open store' : 'Review application' }}
               </a>
               @if (seller.status !== 'approved') {
                 <button
@@ -122,17 +122,9 @@
             <p
               class="mt-4 rounded-control border border-hairline bg-canvas px-4 py-3 text-sm text-muted"
             >
-              Previous note: {{ seller.rejectionReason }}
+              Rejection reason: {{ seller.rejectionReason }}
             </p>
           }
-          @if (seller.adminNote) {
-            <p
-              class="mt-4 rounded-control border border-citrus/60 bg-citrus/25 px-4 py-3 text-sm text-muted"
-            >
-              <span class="font-semibold text-forest">Admin note:</span> {{ seller.adminNote }}
-            </p>
-          }
-
           @if (rejectingId() === seller.id) {
             <div class="mt-5 rounded-panel border border-hairline bg-canvas p-4">
               <label

@@ -1,11 +1,13 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, input, resource, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, resource, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { finalize, firstValueFrom } from 'rxjs';
 import { ProductReview, ReviewSort } from '../../core/models/review.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { ReviewsService } from './reviews.service';
+
+const REVIEW_PAGE_SIZE = 3;
 
 @Component({
   selector: 'app-product-reviews',
@@ -19,11 +21,18 @@ export class ProductReviews {
   readonly slug = input.required<string>();
 
   protected readonly sort = signal<ReviewSort>('recent');
-  protected readonly page = signal(1);
   protected readonly result = resource({
-    params: () => ({ slug: this.slug(), sort: this.sort(), page: this.page() }),
+    params: () => ({ slug: this.slug(), sort: this.sort() }),
     loader: ({ params }) =>
-      firstValueFrom(this.reviewsService.getProductReviews(params.slug, params.sort, params.page)),
+      firstValueFrom(
+        this.reviewsService.getProductReviews(params.slug, params.sort, 1, REVIEW_PAGE_SIZE),
+      ),
+  });
+
+  private readonly reviewKey = computed(() => `${this.slug()}::${this.sort()}`);
+  private readonly extra = linkedSignal({
+    source: () => this.reviewKey(),
+    computation: () => ({ page: 1, items: [] as ProductReview[] }),
   });
 
   protected readonly summary = computed(() =>
@@ -31,9 +40,10 @@ export class ProductReviews {
       ? this.result.value().summary
       : { totalReviews: 0, averageRating: 0, ratingCounts: {} },
   );
-  protected readonly items = computed(() =>
-    this.result.hasValue() ? this.result.value().items : [],
-  );
+  protected readonly items = computed(() => {
+    const base = this.result.hasValue() ? this.result.value().items : [];
+    return [...base, ...this.extra().items];
+  });
   protected readonly viewer = computed(() =>
     this.result.hasValue()
       ? this.result.value().viewer
@@ -42,9 +52,15 @@ export class ProductReviews {
   protected readonly meta = computed(() =>
     this.result.hasValue()
       ? this.result.value().meta
-      : { page: 1, limit: 6, total: 0, totalPages: 0 },
+      : { page: 1, limit: REVIEW_PAGE_SIZE, total: 0, totalPages: 0 },
   );
   protected readonly loading = computed(() => this.result.status() === 'loading');
+  protected readonly loadedPage = computed(() => Math.max(1, this.extra().page));
+  protected readonly canLoadMore = computed(
+    () => this.result.hasValue() && this.loadedPage() < this.meta().totalPages,
+  );
+  protected readonly loadingMore = signal(false);
+  protected readonly loadMoreError = signal('');
   protected readonly sortedCounts = computed(() =>
     [5, 4, 3, 2, 1].map((rating) => ({
       rating,
@@ -64,15 +80,39 @@ export class ProductReviews {
   protected readonly formSuccess = signal('');
 
   protected setSort(value: string): void {
+    this.loadMoreError.set('');
     this.sort.set(value as ReviewSort);
-    this.page.set(1);
   }
 
-  protected goToPage(page: number): void {
-    if (page < 1 || page > this.meta().totalPages || page === this.page()) {
+  protected loadMore(): void {
+    if (!this.canLoadMore() || this.loadingMore()) {
       return;
     }
-    this.page.set(page);
+
+    const nextPage = this.loadedPage() + 1;
+    const key = this.reviewKey();
+    this.loadMoreError.set('');
+    this.loadingMore.set(true);
+    this.reviewsService
+      .getProductReviews(this.slug(), this.sort(), nextPage, REVIEW_PAGE_SIZE)
+      .pipe(finalize(() => this.loadingMore.set(false)))
+      .subscribe({
+        next: (response) => {
+          if (this.reviewKey() !== key) {
+            return;
+          }
+          this.extra.update((state) => ({
+            page: nextPage,
+            items: [...state.items, ...response.items],
+          }));
+        },
+        error: (error: unknown) => {
+          if (this.reviewKey() !== key) {
+            return;
+          }
+          this.loadMoreError.set(apiErrorMessage(error, 'We could not load more reviews.'));
+        },
+      });
   }
 
   protected setRating(value: number): void {
@@ -105,6 +145,7 @@ export class ProductReviews {
           this.title.set('');
           this.body.set('');
           this.rating.set(5);
+          this.extra.set({ page: 1, items: [] });
           this.result.reload();
         },
         error: (error: unknown) => {
@@ -121,7 +162,22 @@ export class ProductReviews {
     }
     const nextVote: -1 | 0 | 1 = review.myVote === value ? 0 : value;
     this.reviewsService.vote(review.id, nextVote).subscribe({
-      next: () => this.result.reload(),
+      next: (updated) => {
+        this.extra.update((state) => ({
+          ...state,
+          items: state.items.map((item) =>
+            item.id === updated.reviewId
+              ? {
+                  ...item,
+                  helpfulCount: updated.helpfulCount,
+                  unhelpfulCount: updated.unhelpfulCount,
+                  myVote: updated.myVote,
+                }
+              : item,
+          ),
+        }));
+        this.result.reload();
+      },
       error: (error: unknown) => {
         this.formError.set(apiErrorMessage(error, 'We could not record your vote.'));
       },

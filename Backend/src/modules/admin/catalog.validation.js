@@ -48,6 +48,7 @@ const adminProductListQuery = z.object({
   q: z.string().trim().max(120).optional(),
   status: z.enum(['draft', 'active', 'archived']).optional(),
   categoryId: z.string().uuid().optional(),
+  sellerId: z.string().uuid().optional(),
   featured: z
     .enum(['true', 'false'])
     .transform((value) => value === 'true')

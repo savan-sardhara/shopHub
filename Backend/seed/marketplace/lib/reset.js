@@ -15,6 +15,7 @@ const TABLES = [
   'product_images',
   'products',
   'categories',
+  'seller_messages',
   'seller_profiles',
   'auth_action_tokens',
   'refresh_tokens',

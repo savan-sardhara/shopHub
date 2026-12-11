@@ -3,7 +3,7 @@ const app = require('../app');
 const { signAccessToken, signRefreshToken } = require('../src/utils/tokens');
 const { hashPassword, verifyPassword } = require('../src/utils/password');
 const { presentUser, presentAddress } = require('../src/modules/users/presenter');
-const { presentSellerProfile } = require('../src/modules/sellers/presenter');
+const { presentSellerProfile, presentSellerMessage } = require('../src/modules/sellers/presenter');
 const {
   registerBody,
   updateProfileBody,
@@ -14,6 +14,7 @@ const {
   moderateBody,
   listQuery,
   updateProfileBody: updateSellerProfileBody,
+  sellerMessageBody,
 } = require('../src/modules/sellers/validation');
 
 const accessTokenFor = (role = 'customer') =>
@@ -76,6 +77,13 @@ describe('identity validation', () => {
   it('defaults seller list pagination', () => {
     const parsed = listQuery.parse({});
     expect(parsed).toEqual({ page: 1, limit: 20 });
+  });
+
+  it('requires a non-empty approved-seller message', () => {
+    expect(sellerMessageBody.safeParse({ body: '   ' }).success).toBe(false);
+    expect(sellerMessageBody.parse({ body: 'Please update your return policy.' }).body).toBe(
+      'Please update your return policy.',
+    );
   });
 });
 
@@ -155,6 +163,23 @@ describe('identity presenters', () => {
     expect(profile.approvedAt).toBe('2026-01-01T00:00:00.000Z');
   });
 
+  it('maps seller messages with sender context', () => {
+    const message = presentSellerMessage({
+      id: 'message-1',
+      seller_id: 'seller-1',
+      sender_id: 'user-1',
+      sender_role: 'admin',
+      sender_name: 'ShopHub Admin',
+      sender_email: 'admin@shophub.local',
+      body: 'Please update your return policy.',
+      created_at: new Date('2026-01-01T00:00:00.000Z'),
+    });
+
+    expect(message.senderRole).toBe('admin');
+    expect(message.senderName).toBe('ShopHub Admin');
+    expect(message.createdAt).toBe('2026-01-01T00:00:00.000Z');
+  });
+
   it('maps seller settings with safe defaults', () => {
     const profile = presentSellerProfile({
       id: 'seller-1',
@@ -184,9 +209,7 @@ describe('identity presenters', () => {
     expect(parsed.orderProcessingDays).toBe(3);
     expect(parsed.returnWindowDays).toBe(0);
     expect(parsed.notifyLowStock).toBe(false);
-    expect(
-      updateSellerProfileBody.safeParse({ orderProcessingDays: 21 }).success,
-    ).toBe(false);
+    expect(updateSellerProfileBody.safeParse({ orderProcessingDays: 21 }).success).toBe(false);
     expect(updateSellerProfileBody.parse({ shippingPolicy: '' }).shippingPolicy).toBeNull();
   });
 });
@@ -242,6 +265,21 @@ describe('identity routes', () => {
       .send({ storeName: 'A' });
     expect(response.status).toBe(400);
     expect(response.body.error.details[0].path).toEqual(['body', 'storeName']);
+  });
+
+  it('protects approved-seller message threads', async () => {
+    const forbidden = await request(app)
+      .post('/api/v1/admin/sellers/01975f6c-4444-7000-8000-000000000001/messages')
+      .set('authorization', `Bearer ${accessTokenFor('customer')}`)
+      .send({ body: 'Hello' });
+    expect(forbidden.status).toBe(403);
+
+    const invalid = await request(app)
+      .post('/api/v1/admin/sellers/01975f6c-4444-7000-8000-000000000001/messages')
+      .set('authorization', `Bearer ${accessTokenFor('admin')}`)
+      .send({ body: ' ' });
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.error.details[0].path).toEqual(['body', 'body']);
   });
 
   it('protects admin seller moderation', async () => {

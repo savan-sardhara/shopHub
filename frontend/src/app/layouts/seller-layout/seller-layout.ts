@@ -44,7 +44,10 @@ export class SellerLayout {
   protected readonly navGroups: SellerNavGroup[] = [
     {
       label: 'Store',
-      items: [{ label: 'Overview', path: '/seller', icon: 'space_dashboard', exact: true }],
+      items: [
+        { label: 'Overview', path: '/seller', icon: 'space_dashboard', exact: true },
+        { label: 'Messages', path: '/seller/messages', icon: 'forum' },
+      ],
     },
     {
       label: 'Catalogue',

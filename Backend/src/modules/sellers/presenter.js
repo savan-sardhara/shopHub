@@ -13,8 +13,6 @@ const presentSellerProfile = (row, { includeUser = false } = {}) => {
     description: row.description || null,
     status: row.status,
     rejectionReason: row.rejection_reason || null,
-    adminNote: row.admin_note || null,
-    adminNoteAt: toIsoString(row.admin_note_at),
     supportEmail: row.support_email || null,
     supportPhone: row.support_phone || null,
     orderProcessingDays: Number(row.order_processing_days ?? 2),
@@ -40,4 +38,15 @@ const presentSellerProfile = (row, { includeUser = false } = {}) => {
   return profile;
 };
 
-module.exports = { presentSellerProfile };
+const presentSellerMessage = (row) => ({
+  id: row.id,
+  sellerId: row.seller_id,
+  senderId: row.sender_id || null,
+  senderRole: row.sender_role,
+  senderName: row.sender_name || null,
+  senderEmail: row.sender_email || null,
+  body: row.body,
+  createdAt: toIsoString(row.created_at),
+});
+
+module.exports = { presentSellerProfile, presentSellerMessage };

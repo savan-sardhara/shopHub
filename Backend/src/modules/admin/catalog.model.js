@@ -164,6 +164,21 @@ const listProducts = async (filters) => {
   return { rows: rowsResult.rows, total: totalResult.rows[0].total };
 };
 
+const getSellerProductStats = async (sellerId) => {
+  const result = await query(
+    `SELECT
+       count(*)::int AS total,
+       count(*) FILTER (WHERE status = 'active')::int AS active,
+       count(*) FILTER (WHERE status = 'draft')::int AS draft,
+       count(*) FILTER (WHERE status = 'archived')::int AS archived,
+       COALESCE(sum(stock_quantity), 0)::int AS units
+     FROM products
+     WHERE seller_id = $1`,
+    [sellerId],
+  );
+  return result.rows[0];
+};
+
 const findProductById = async (id) => {
   const result = await query(
     `SELECT ${productColumns}
@@ -213,6 +228,7 @@ module.exports = {
   createCategory,
   updateCategory,
   listProducts,
+  getSellerProductStats,
   findProductById,
   archiveProduct,
   setProductFeatured,

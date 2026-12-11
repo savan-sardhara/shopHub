@@ -4,6 +4,7 @@ import { map, Observable } from 'rxjs';
 import { ApiSuccess } from '../../core/models/api.models';
 import {
   SellerApplicationPayload,
+  SellerMessage,
   SellerProfile,
   SellerProfileUpdatePayload,
 } from '../../core/models/identity.models';
@@ -30,5 +31,19 @@ export class SellerService {
     return this.http
       .patch<ApiSuccess<{ sellerProfile: SellerProfile }>>(`${this.baseUrl}/sellers/me`, payload)
       .pipe(map((response) => response.data.sellerProfile));
+  }
+
+  getMessages(): Observable<SellerMessage[]> {
+    return this.http
+      .get<ApiSuccess<{ messages: SellerMessage[] }>>(`${this.baseUrl}/sellers/me/messages`)
+      .pipe(map((response) => response.data.messages));
+  }
+
+  sendMessage(body: string): Observable<SellerMessage> {
+    return this.http
+      .post<ApiSuccess<{ message: SellerMessage }>>(`${this.baseUrl}/sellers/me/messages`, {
+        body,
+      })
+      .pipe(map((response) => response.data.message));
   }
 }

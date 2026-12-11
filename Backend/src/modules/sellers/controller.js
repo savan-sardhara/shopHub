@@ -1,5 +1,6 @@
 const { sendSuccess } = require('../../utils/response');
 const sellersService = require('./service');
+const messageService = require('./message.service');
 
 const apply = async (req, res) => {
   const sellerProfile = await sellersService.apply(req.user.id, req.validated.body);
@@ -16,4 +17,17 @@ const updateMe = async (req, res) => {
   sendSuccess(res, { sellerProfile });
 };
 
-module.exports = { apply, getMe, updateMe };
+const listMessages = async (req, res) => {
+  const messages = await messageService.listForUser(req.user.id);
+  sendSuccess(res, { messages });
+};
+
+const sendMessage = async (req, res) => {
+  const message = await messageService.createForSeller({
+    userId: req.user.id,
+    body: req.validated.body.body,
+  });
+  sendSuccess(res, { message }, 201);
+};
+
+module.exports = { apply, getMe, updateMe, listMessages, sendMessage };

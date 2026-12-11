@@ -7,9 +7,9 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
 import { AdminService } from '../admin.service';
 
 const statusTabs: Array<{ label: string; value: SellerStatus }> = [
-  { label: 'Pending', value: 'pending' },
-  { label: 'Approved', value: 'approved' },
-  { label: 'Rejected', value: 'rejected' },
+  { label: 'Pending applications', value: 'pending' },
+  { label: 'Approved sellers', value: 'approved' },
+  { label: 'Rejected applications', value: 'rejected' },
 ];
 
 @Component({
@@ -48,7 +48,7 @@ export class AdminSellersPage {
   protected readonly isLoading = computed(() => this.sellers.status() === 'loading');
 
   constructor() {
-    inject(Title).setTitle('Seller applications · ShopHub Admin');
+    inject(Title).setTitle('Sellers · ShopHub Admin');
   }
 
   protected selectStatus(status: SellerStatus): void {

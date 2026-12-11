@@ -4,7 +4,12 @@ const validate = require('../../middleware/validate');
 const { authenticate } = require('../../middleware/auth');
 const authorize = require('../../middleware/authorize');
 const controller = require('./controller');
-const { listQuery, sellerParams, adminNoteBody, moderateBody } = require('../sellers/validation');
+const {
+  listQuery,
+  sellerParams,
+  sellerMessageBody,
+  moderateBody,
+} = require('../sellers/validation');
 const { dashboardQuery } = require('./validation');
 const {
   categoryIdParams,
@@ -33,10 +38,15 @@ router.patch(
   validate({ params: sellerParams, body: moderateBody }),
   asyncHandler(controller.moderateSeller),
 );
-router.patch(
-  '/sellers/:id/note',
-  validate({ params: sellerParams, body: adminNoteBody }),
-  asyncHandler(controller.noteSeller),
+router.get(
+  '/sellers/:id/messages',
+  validate({ params: sellerParams }),
+  asyncHandler(controller.listSellerMessages),
+);
+router.post(
+  '/sellers/:id/messages',
+  validate({ params: sellerParams, body: sellerMessageBody }),
+  asyncHandler(controller.sendSellerMessage),
 );
 
 router.get('/categories', asyncHandler(controller.listCategories));

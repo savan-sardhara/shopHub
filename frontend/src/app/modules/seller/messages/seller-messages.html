@@ -1,0 +1,138 @@
+<section class="mx-auto max-w-[1120px] px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+  <div class="flex flex-wrap items-end justify-between gap-5">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">Store</p>
+      <h1 class="mt-3 font-display text-4xl text-forest sm:text-5xl">Messages</h1>
+      <p class="mt-3 max-w-2xl text-sm leading-6 text-muted">
+        Updates, notes and follow-ups from the ShopHub team about your store.
+      </p>
+    </div>
+    <button
+      type="button"
+      (click)="messages.reload()"
+      [disabled]="messages.status() === 'loading'"
+      class="rounded-control border border-hairline bg-surface px-4 py-2.5 text-sm font-semibold text-forest hover:border-forest/30 disabled:opacity-60"
+    >
+      {{ messages.status() === 'loading' ? 'Refreshing…' : 'Refresh' }}
+    </button>
+  </div>
+
+  <div class="mt-8 grid gap-6 lg:grid-cols-[1fr_280px] lg:items-start">
+    <section class="rounded-panel border border-hairline bg-surface p-5 sm:p-7">
+      <div class="flex flex-wrap items-end justify-between gap-3 border-b border-hairline pb-4">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-terracotta">
+            Seller support
+          </p>
+          <h2 class="mt-1 font-display text-3xl text-forest">Conversation with ShopHub</h2>
+        </div>
+        <p class="text-xs text-muted">Only your store and ShopHub can see this thread.</p>
+      </div>
+
+      <div class="mt-5 max-h-[520px] space-y-4 overflow-y-auto pr-1">
+        @if (messages.status() === 'loading' && !messages.value().length) {
+          <div class="space-y-3">
+            <div class="h-20 w-3/4 animate-pulse rounded-control bg-canvas"></div>
+            <div class="ml-auto h-24 w-2/3 animate-pulse rounded-control bg-canvas"></div>
+          </div>
+        } @else if (messages.status() === 'error') {
+          <div class="rounded-control border border-terracotta/20 bg-terracotta/5 px-5 py-6">
+            <p class="text-sm text-terracotta">We could not load your messages.</p>
+            <button
+              type="button"
+              (click)="messages.reload()"
+              class="mt-3 rounded-control bg-forest px-4 py-2 text-sm font-semibold text-white"
+            >
+              Retry
+            </button>
+          </div>
+        } @else if (!messages.value().length) {
+          <div class="rounded-control border border-hairline bg-canvas px-5 py-10 text-center">
+            <span class="material-symbols-outlined text-[34px] text-forest/40" aria-hidden="true"
+              >forum</span
+            >
+            <p class="mt-2 text-sm font-semibold text-forest">No messages yet</p>
+            <p class="mx-auto mt-1 max-w-sm text-sm leading-6 text-muted">
+              ShopHub will use this space for store updates, policy requests and marketplace
+              notices.
+            </p>
+          </div>
+        } @else {
+          @for (entry of messages.value(); track entry.id) {
+            <div
+              class="flex"
+              [class.justify-start]="entry.senderRole === 'admin'"
+              [class.justify-end]="entry.senderRole === 'seller'"
+            >
+              <div class="max-w-[88%] sm:max-w-[76%]">
+                <p
+                  class="mb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted"
+                  [class.text-right]="entry.senderRole === 'seller'"
+                >
+                  {{ entry.senderRole === 'admin' ? 'ShopHub team' : 'Your store' }}
+                  · {{ entry.createdAt | date: 'd MMM y, h:mm a' }}
+                </p>
+                <div
+                  class="rounded-control px-4 py-3 text-sm leading-6"
+                  [class]="
+                    entry.senderRole === 'admin'
+                      ? 'bg-forest text-white'
+                      : 'border border-hairline bg-canvas text-ink'
+                  "
+                >
+                  <p class="whitespace-pre-line">{{ entry.body }}</p>
+                </div>
+              </div>
+            </div>
+          }
+        }
+      </div>
+
+      <div class="mt-5 border-t border-hairline pt-5">
+        <label
+          for="sellerReply"
+          class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+          >Reply to ShopHub</label
+        >
+        <textarea
+          id="sellerReply"
+          rows="3"
+          [value]="messageBody()"
+          (input)="messageBody.set($any($event.target).value)"
+          maxlength="2000"
+          class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm outline-none focus:border-forest"
+          placeholder="Ask a question or share an update with the ShopHub team."
+        ></textarea>
+        <div class="mt-3 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            (click)="sendMessage()"
+            [disabled]="sendingMessage()"
+            class="rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-soft disabled:opacity-60"
+          >
+            {{ sendingMessage() ? 'Sending…' : 'Send message' }}
+          </button>
+          @if (feedback()) {
+            <p class="text-sm text-forest">{{ feedback() }}</p>
+          }
+          @if (errorMessage()) {
+            <p class="text-sm text-terracotta">{{ errorMessage() }}</p>
+          }
+        </div>
+      </div>
+    </section>
+
+    <aside class="rounded-panel border border-hairline bg-surface p-5">
+      <h2 class="font-display text-2xl text-forest">What this is for</h2>
+      <ul class="mt-4 space-y-3 text-sm leading-6 text-muted">
+        <li>Store approval follow-ups and marketplace policy updates.</li>
+        <li>Requests to update store details, policies or product information.</li>
+        <li>Important operational notices from the ShopHub team.</li>
+      </ul>
+      <p class="mt-5 border-t border-hairline pt-4 text-xs leading-5 text-muted">
+        Customer order questions still belong in Orders, Returns or Reviews so the full order
+        context stays together.
+      </p>
+    </aside>
+  </div>
+</section>

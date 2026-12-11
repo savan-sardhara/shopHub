@@ -8,8 +8,6 @@ const profileColumns = `
   sp.description,
   sp.status,
   sp.rejection_reason,
-  sp.admin_note,
-  sp.admin_note_at,
   sp.support_email,
   sp.support_phone,
   sp.order_processing_days,
@@ -124,18 +122,6 @@ const setStatus = async (id, fields, client = null) => {
   return result.rows[0] ? findById(result.rows[0].id, client) : null;
 };
 
-const setAdminNote = async (id, note, adminId, client = null) => {
-  const result = await run(
-    client,
-    `UPDATE seller_profiles
-     SET admin_note = $2, admin_note_at = $3, admin_note_by = $4, updated_at = now()
-     WHERE id = $1
-     RETURNING id`,
-    [id, note, note ? new Date() : null, note ? adminId : null],
-  );
-  return result.rows[0] ? findById(result.rows[0].id, client) : null;
-};
-
 const listProfiles = async (filters, client = null) => {
   const params = [];
   const clauses = [];
@@ -180,6 +166,5 @@ module.exports = {
   createProfile,
   updateProfile,
   setStatus,
-  setAdminNote,
   listProfiles,
 };

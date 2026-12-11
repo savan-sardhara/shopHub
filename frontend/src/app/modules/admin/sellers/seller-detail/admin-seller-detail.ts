@@ -1,13 +1,17 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, resource, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, resource, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom, finalize, map } from 'rxjs';
-import { AdminProduct, AdminSellerDetail, AdminService } from '../../admin.service';
+import { AdminProduct, AdminService } from '../../admin.service';
+import { SellerMessage } from '../../../../core/models/identity.models';
 import { apiErrorMessage } from '../../../../core/utils/api-error';
 import { PricePipe } from '../../../../shared/ui/price.pipe';
 import { ConfirmDialogService } from '../../../../shared/ui/confirm-dialog/confirm-dialog.service';
+
+const PRODUCT_PAGE_SIZE = 10;
+const emptyMeta = { page: 1, limit: PRODUCT_PAGE_SIZE, total: 0, totalPages: 0 };
 
 @Component({
   selector: 'app-admin-seller-detail',
@@ -32,9 +36,6 @@ export class AdminSellerDetailPage {
   protected readonly seller = computed(() =>
     this.detail.hasValue() ? this.detail.value().seller : null,
   );
-  protected readonly products = computed(() =>
-    this.detail.hasValue() ? this.detail.value().products : [],
-  );
   protected readonly stats = computed(() =>
     this.detail.hasValue()
       ? this.detail.value().stats
@@ -42,40 +43,83 @@ export class AdminSellerDetailPage {
   );
   protected readonly isLoading = computed(() => this.detail.status() === 'loading');
 
-  protected readonly note = signal('');
-  protected readonly savingNote = signal(false);
+  protected readonly productPage = linkedSignal({
+    source: () => this.sellerId(),
+    computation: () => 1,
+  });
+  protected readonly productsResource = resource({
+    params: () => ({ id: this.sellerId(), page: this.productPage() }),
+    loader: ({ params }) =>
+      firstValueFrom(
+        this.admin.listProducts({
+          sellerId: params.id,
+          page: params.page,
+          limit: PRODUCT_PAGE_SIZE,
+        }),
+      ),
+    defaultValue: { items: [] as AdminProduct[], meta: emptyMeta },
+  });
+  protected readonly products = computed(() => this.productsResource.value().items);
+  protected readonly productMeta = computed(() => this.productsResource.value().meta ?? emptyMeta);
+  protected readonly productsLoading = computed(() => this.productsResource.status() === 'loading');
+
+  protected readonly messages = resource({
+    params: () => (this.seller()?.status === 'approved' ? this.sellerId() : null),
+    loader: ({ params: id }) =>
+      id
+        ? firstValueFrom(this.admin.getSellerMessages(id))
+        : Promise.resolve([] as SellerMessage[]),
+    defaultValue: [] as SellerMessage[],
+  });
+  protected readonly messagesList = computed(() =>
+    this.messages.hasValue() ? this.messages.value() : [],
+  );
+
+  protected readonly messageBody = signal('');
+  protected readonly sendingMessage = signal(false);
   protected readonly archivingId = signal<string | null>(null);
-  protected readonly message = signal('');
+  protected readonly feedback = signal('');
   protected readonly errorMessage = signal('');
 
   constructor() {
-    inject(Title).setTitle('Seller profile · ShopHub Admin');
+    inject(Title).setTitle('Seller store · ShopHub Admin');
   }
 
-  protected sendNote(): void {
+  protected sendMessage(): void {
     const seller = this.seller();
-    const note = this.note().trim();
-    if (!seller || !note) {
-      this.errorMessage.set('Write a short note before sending it.');
+    const body = this.messageBody().trim();
+    if (!seller) {
+      return;
+    }
+    if (body.length < 2) {
+      this.errorMessage.set('Write a short message before sending it.');
       return;
     }
 
-    this.message.set('');
+    this.feedback.set('');
     this.errorMessage.set('');
-    this.savingNote.set(true);
+    this.sendingMessage.set(true);
     this.admin
-      .noteSeller(seller.id, note)
-      .pipe(finalize(() => this.savingNote.set(false)))
+      .sendSellerMessage(seller.id, body)
+      .pipe(finalize(() => this.sendingMessage.set(false)))
       .subscribe({
         next: () => {
-          this.note.set('');
-          this.detail.reload();
-          this.message.set('Note sent to the seller.');
+          this.messageBody.set('');
+          this.messages.reload();
+          this.feedback.set('Message sent to the seller.');
         },
         error: (error: unknown) => {
-          this.errorMessage.set(apiErrorMessage(error, 'We could not send this note.'));
+          this.errorMessage.set(apiErrorMessage(error, 'We could not send this message.'));
         },
       });
+  }
+
+  protected previousProductPage(): void {
+    this.productPage.set(Math.max(1, this.productPage() - 1));
+  }
+
+  protected nextProductPage(): void {
+    this.productPage.set(Math.min(this.productMeta().totalPages || 1, this.productPage() + 1));
   }
 
   protected async archiveProduct(product: AdminProduct): Promise<void> {
@@ -91,7 +135,7 @@ export class AdminSellerDetailPage {
       return;
     }
 
-    this.message.set('');
+    this.feedback.set('');
     this.errorMessage.set('');
     this.archivingId.set(product.id);
     this.admin
@@ -100,7 +144,8 @@ export class AdminSellerDetailPage {
       .subscribe({
         next: () => {
           this.detail.reload();
-          this.message.set(`${product.title} removed from the storefront.`);
+          this.productsResource.reload();
+          this.feedback.set(`${product.title} removed from the storefront.`);
         },
         error: (error: unknown) => {
           this.errorMessage.set(apiErrorMessage(error, 'We could not remove this product.'));

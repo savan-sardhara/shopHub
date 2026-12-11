@@ -46,8 +46,8 @@ const sellerParams = z.object({
   id: z.string().uuid('must be a valid seller id'),
 });
 
-const adminNoteBody = z.object({
-  note: z.string().trim().min(2).max(1000),
+const sellerMessageBody = z.object({
+  body: z.string().trim().min(2).max(2000),
 });
 
 const moderateBody = z
@@ -70,6 +70,6 @@ module.exports = {
   updateProfileBody,
   listQuery,
   sellerParams,
-  adminNoteBody,
+  sellerMessageBody,
   moderateBody,
 };

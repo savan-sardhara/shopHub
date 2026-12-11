@@ -2,7 +2,12 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { ApiSuccess, PaginationMeta } from '../../core/models/api.models';
-import { SellerListFilters, SellerProfile, SellerStatus } from '../../core/models/identity.models';
+import {
+  SellerListFilters,
+  SellerMessage,
+  SellerProfile,
+  SellerStatus,
+} from '../../core/models/identity.models';
 import { AdminHomepage, HomepageConfig } from '../../core/models/homepage.models';
 import { environment } from '../../../environments/environment';
 
@@ -123,6 +128,7 @@ export interface AdminProductFilters {
   q?: string;
   status?: AdminProductStatus;
   categoryId?: string;
+  sellerId?: string;
   featured?: boolean;
   page?: number;
   limit?: number;
@@ -135,7 +141,6 @@ export interface AdminProductListResult {
 
 export interface AdminSellerDetail {
   seller: SellerProfile;
-  products: AdminProduct[];
   stats: {
     total: number;
     active: number;
@@ -195,13 +200,21 @@ export class AdminService {
       .pipe(map((response) => response.data));
   }
 
-  noteSeller(sellerId: string, note: string): Observable<SellerProfile> {
+  getSellerMessages(sellerId: string): Observable<SellerMessage[]> {
     return this.http
-      .patch<ApiSuccess<{ sellerProfile: SellerProfile }>>(
-        `${this.baseUrl}/admin/sellers/${encodeURIComponent(sellerId)}/note`,
-        { note },
+      .get<ApiSuccess<{ messages: SellerMessage[] }>>(
+        `${this.baseUrl}/admin/sellers/${encodeURIComponent(sellerId)}/messages`,
       )
-      .pipe(map((response) => response.data.sellerProfile));
+      .pipe(map((response) => response.data.messages));
+  }
+
+  sendSellerMessage(sellerId: string, body: string): Observable<SellerMessage> {
+    return this.http
+      .post<ApiSuccess<{ message: SellerMessage }>>(
+        `${this.baseUrl}/admin/sellers/${encodeURIComponent(sellerId)}/messages`,
+        { body },
+      )
+      .pipe(map((response) => response.data.message));
   }
 
   listCategories(): Observable<AdminCategory[]> {
@@ -259,6 +272,7 @@ export class AdminService {
     if (filters.q) params = params.set('q', filters.q);
     if (filters.status) params = params.set('status', filters.status);
     if (filters.categoryId) params = params.set('categoryId', filters.categoryId);
+    if (filters.sellerId) params = params.set('sellerId', filters.sellerId);
     if (filters.featured !== undefined) params = params.set('featured', String(filters.featured));
     params = params.set('page', filters.page ?? 1).set('limit', filters.limit ?? 20);
 

@@ -24,13 +24,18 @@ const getSeller = async (req, res) => {
   sendSuccess(res, { ...detail });
 };
 
-const noteSeller = async (req, res) => {
-  const sellerProfile = await sellerService.setAdminNote(
-    req.validated.params.id,
-    req.validated.body.note,
-    req.user.id,
-  );
-  sendSuccess(res, { sellerProfile });
+const listSellerMessages = async (req, res) => {
+  const messages = await sellerService.getSellerMessages(req.validated.params.id);
+  sendSuccess(res, { messages });
+};
+
+const sendSellerMessage = async (req, res) => {
+  const message = await sellerService.sendSellerMessage({
+    sellerId: req.validated.params.id,
+    adminId: req.user.id,
+    body: req.validated.body.body,
+  });
+  sendSuccess(res, { message }, 201);
 };
 
 const listCategories = async (req, res) => {
@@ -86,7 +91,8 @@ module.exports = {
   listSellers,
   moderateSeller,
   getSeller,
-  noteSeller,
+  listSellerMessages,
+  sendSellerMessage,
   listCategories,
   createCategory,
   updateCategory,

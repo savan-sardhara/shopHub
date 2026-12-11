@@ -4,7 +4,7 @@
     class="inline-flex items-center gap-1.5 text-sm font-semibold text-forest hover:underline"
   >
     <span class="material-symbols-outlined text-[18px]">arrow_back</span>
-    Seller applications
+    Sellers
   </a>
 
   @if (isLoading() && !seller()) {
@@ -30,7 +30,7 @@
           <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">
-                Seller profile
+                {{ account.status === 'approved' ? 'Seller store' : 'Seller application' }}
               </p>
               <h1 class="mt-3 font-display text-4xl text-forest sm:text-5xl">
                 {{ account.storeName }}
@@ -58,17 +58,12 @@
             <p class="mt-5 max-w-3xl text-sm leading-6 text-muted">{{ account.description }}</p>
           }
 
-          @if (account.adminNote) {
-            <div class="mt-5 rounded-control border border-citrus/60 bg-citrus/25 px-4 py-3">
-              <p class="text-xs font-semibold uppercase tracking-[0.12em] text-forest">
-                Latest admin note
-                @if (account.adminNoteAt) {
-                  <span class="font-normal text-muted">
-                    · {{ account.adminNoteAt | date: 'd MMM y, h:mm a' }}
-                  </span>
-                }
+          @if (account.rejectionReason) {
+            <div class="mt-5 rounded-control border border-terracotta/30 bg-terracotta/5 px-4 py-3">
+              <p class="text-xs font-semibold uppercase tracking-[0.12em] text-terracotta">
+                Rejection reason
               </p>
-              <p class="mt-2 text-sm leading-6 text-ink">{{ account.adminNote }}</p>
+              <p class="mt-2 text-sm leading-6 text-ink">{{ account.rejectionReason }}</p>
             </div>
           }
 
@@ -128,35 +123,118 @@
       </div>
 
       <section class="mt-6 rounded-panel border border-hairline bg-surface p-6 sm:p-8">
-        <h2 class="font-display text-3xl text-forest">Send a note to this seller</h2>
-        <p class="mt-2 text-sm leading-6 text-muted">
-          Notes appear on the seller’s application screen. Use this for requested changes without
-          approving or rejecting the application.
-        </p>
-        <textarea
-          rows="3"
-          [value]="note()"
-          (input)="note.set($any($event.target).value)"
-          maxlength="1000"
-          class="mt-4 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm outline-none focus:border-forest"
-          placeholder="What should the seller revise or complete?"
-        ></textarea>
-        <div class="mt-3 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            (click)="sendNote()"
-            [disabled]="savingNote()"
-            class="rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-soft disabled:opacity-60"
-          >
-            {{ savingNote() ? 'Sending…' : 'Send note' }}
-          </button>
-          @if (message()) {
-            <p class="text-sm text-forest">{{ message() }}</p>
-          }
-          @if (errorMessage()) {
-            <p class="text-sm text-terracotta">{{ errorMessage() }}</p>
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">
+              Seller messages
+            </p>
+            <h2 class="mt-2 font-display text-3xl text-forest">
+              Conversation with {{ account.storeName }}
+            </h2>
+            <p class="mt-2 max-w-2xl text-sm leading-6 text-muted">
+              A simple shared thread for store updates, policy follow-ups, and marketplace notices.
+            </p>
+          </div>
+          @if (account.status === 'approved') {
+            <button
+              type="button"
+              (click)="messages.reload()"
+              [disabled]="messages.status() === 'loading'"
+              class="rounded-control border border-hairline bg-canvas px-4 py-2 text-sm font-semibold text-forest hover:border-forest/30 disabled:opacity-60"
+            >
+              {{ messages.status() === 'loading' ? 'Refreshing…' : 'Refresh' }}
+            </button>
           }
         </div>
+
+        @if (account.status !== 'approved') {
+          <div
+            class="mt-5 rounded-control border border-hairline bg-canvas px-4 py-4 text-sm leading-6 text-muted"
+          >
+            Messages are only available after a store is approved. For this application, use Approve
+            or Send back with a clear reason instead.
+          </div>
+        } @else {
+          <div
+            class="mt-5 max-h-[440px] space-y-4 overflow-y-auto rounded-control border border-hairline bg-canvas p-4"
+          >
+            @if (messages.status() === 'loading' && !messagesList().length) {
+              <div class="space-y-3">
+                <div class="h-16 w-2/3 animate-pulse rounded-control bg-surface"></div>
+                <div class="ml-auto h-20 w-3/4 animate-pulse rounded-control bg-surface"></div>
+              </div>
+            } @else if (messages.status() === 'error') {
+              <div class="rounded-control bg-surface px-4 py-4 text-sm text-terracotta">
+                We could not load this conversation.
+              </div>
+            } @else if (!messagesList().length) {
+              <div class="rounded-control bg-surface px-4 py-6 text-center text-sm text-muted">
+                No messages yet. Send the first note to {{ account.storeName }}.
+              </div>
+            } @else {
+              @for (entry of messagesList(); track entry.id) {
+                <div
+                  class="flex"
+                  [class.justify-end]="entry.senderRole === 'admin'"
+                  [class.justify-start]="entry.senderRole === 'seller'"
+                >
+                  <div class="max-w-[85%] sm:max-w-[72%]">
+                    <p
+                      class="mb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted"
+                      [class.text-right]="entry.senderRole === 'admin'"
+                    >
+                      {{ entry.senderRole === 'admin' ? 'ShopHub' : account.storeName }}
+                      · {{ entry.createdAt | date: 'd MMM y, h:mm a' }}
+                    </p>
+                    <div
+                      class="rounded-control px-4 py-3 text-sm leading-6"
+                      [class]="
+                        entry.senderRole === 'admin'
+                          ? 'bg-forest text-white'
+                          : 'border border-hairline bg-surface text-ink'
+                      "
+                    >
+                      <p class="whitespace-pre-line">{{ entry.body }}</p>
+                    </div>
+                  </div>
+                </div>
+              }
+            }
+          </div>
+
+          <div class="mt-4">
+            <label
+              for="sellerMessage"
+              class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+              >Message to seller</label
+            >
+            <textarea
+              id="sellerMessage"
+              rows="3"
+              [value]="messageBody()"
+              (input)="messageBody.set($any($event.target).value)"
+              maxlength="2000"
+              class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm outline-none focus:border-forest"
+              placeholder="Share an update or follow-up with this approved seller."
+            ></textarea>
+            <div class="mt-3 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                (click)="sendMessage()"
+                [disabled]="sendingMessage()"
+                class="rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-soft disabled:opacity-60"
+              >
+                {{ sendingMessage() ? 'Sending…' : 'Send message' }}
+              </button>
+              @if (feedback()) {
+                <p class="text-sm text-forest">{{ feedback() }}</p>
+              }
+              @if (errorMessage()) {
+                <p class="text-sm text-terracotta">{{ errorMessage() }}</p>
+              }
+            </div>
+          </div>
+        }
       </section>
 
       <section class="mt-6 rounded-panel border border-hairline bg-surface p-6 sm:p-8">
@@ -170,7 +248,24 @@
           <p class="text-sm text-muted">{{ stats().total }} total</p>
         </div>
 
-        @if (products().length) {
+        @if (productsLoading() && !products().length) {
+          <div class="mt-5 space-y-3">
+            @for (index of [1, 2, 3]; track index) {
+              <div class="h-20 animate-pulse rounded-control bg-canvas"></div>
+            }
+          </div>
+        } @else if (productsResource.status() === 'error') {
+          <div class="mt-5 rounded-control border border-hairline bg-canvas p-5">
+            <p class="text-sm text-terracotta">We could not load this seller’s products.</p>
+            <button
+              type="button"
+              (click)="productsResource.reload()"
+              class="mt-3 rounded-control bg-forest px-4 py-2 text-sm font-semibold text-white"
+            >
+              Retry
+            </button>
+          </div>
+        } @else if (products().length) {
           <div class="mt-5 divide-y divide-hairline">
             @for (product of products(); track product.id) {
               <article class="flex flex-wrap items-center gap-4 py-4 first:pt-0 last:pb-0">
@@ -221,6 +316,35 @@
               </article>
             }
           </div>
+
+          @if (productMeta().totalPages > 1) {
+            <div
+              class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-5"
+            >
+              <p class="text-xs text-muted">
+                Page {{ productMeta().page }} of {{ productMeta().totalPages }} ·
+                {{ productMeta().total }} products
+              </p>
+              <div class="flex gap-2">
+                <button
+                  type="button"
+                  (click)="previousProductPage()"
+                  [disabled]="productMeta().page <= 1"
+                  class="rounded-control border border-hairline bg-canvas px-4 py-2 text-sm font-semibold text-forest disabled:opacity-40"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  (click)="nextProductPage()"
+                  [disabled]="productMeta().page >= productMeta().totalPages"
+                  class="rounded-control border border-hairline bg-canvas px-4 py-2 text-sm font-semibold text-forest disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          }
         } @else {
           <p class="mt-5 rounded-control bg-canvas p-5 text-sm text-muted">
             This seller has not listed any products yet.
