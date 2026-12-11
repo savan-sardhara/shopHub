@@ -9,6 +9,7 @@ const {
   presentPublicReview,
   presentReviewSummary,
   presentSellerReview,
+  presentSellerReviewProduct,
   presentSellerReviewStats,
 } = require('./presenter');
 
@@ -127,6 +128,7 @@ const listSellerReviews = async (userId, filters) => {
   const { rows, total } = await model.listSellerReviews({
     sellerId: seller.id,
     status: filters.status,
+    productId: filters.productId,
     q: filters.q,
     limit: filters.limit,
     offset: (filters.page - 1) * filters.limit,
@@ -142,6 +144,12 @@ const getSellerStats = async (userId) => {
   const seller = await requireApprovedSeller(userId);
   const row = await model.getSellerReviewStats(seller.id);
   return presentSellerReviewStats(row);
+};
+
+const getSellerReviewProducts = async (userId) => {
+  const seller = await requireApprovedSeller(userId);
+  const rows = await model.getSellerReviewProducts(seller.id);
+  return rows.map(presentSellerReviewProduct);
 };
 
 const replyToReview = async (userId, reviewId, input) =>
@@ -170,5 +178,6 @@ module.exports = {
   voteOnReview,
   listSellerReviews,
   getSellerStats,
+  getSellerReviewProducts,
   replyToReview,
 };

@@ -82,6 +82,20 @@
             Update your store details below and resubmit for review.
           </p>
         }
+
+        @if (seller.adminNote) {
+          <div
+            class="mt-5 rounded-control border border-citrus/70 bg-citrus/25 px-4 py-3 text-sm leading-6 text-forest"
+          >
+            <p class="text-[11px] font-semibold uppercase tracking-[0.14em]">Note from ShopHub</p>
+            <p class="mt-2">{{ seller.adminNote }}</p>
+            @if (seller.adminNoteAt) {
+              <p class="mt-1 text-xs text-muted">
+                {{ seller.adminNoteAt | date: 'd MMM y, h:mm a' }}
+              </p>
+            }
+          </div>
+        }
       } @else {
         <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">Application</p>
         <h2 class="mt-3 font-display text-4xl text-forest">Open your storefront</h2>

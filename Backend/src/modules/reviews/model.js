@@ -226,6 +226,10 @@ const buildSellerReviewFilters = (sellerId, filters) => {
     params.push(filters.status);
     clauses.push(`r.status = $${params.length}`);
   }
+  if (filters.productId) {
+    params.push(filters.productId);
+    clauses.push(`r.product_id = $${params.length}`);
+  }
   if (filters.q) {
     params.push(`%${filters.q}%`);
     const index = params.length;
@@ -237,8 +241,8 @@ const buildSellerReviewFilters = (sellerId, filters) => {
   return { params, where: `WHERE ${clauses.join(' AND ')}` };
 };
 
-const listSellerReviews = async ({ sellerId, status, q, limit, offset }) => {
-  const { params, where } = buildSellerReviewFilters(sellerId, { status, q });
+const listSellerReviews = async ({ sellerId, status, productId, q, limit, offset }) => {
+  const { params, where } = buildSellerReviewFilters(sellerId, { status, productId, q });
   const limitIndex = params.length + 1;
   const offsetIndex = params.length + 2;
 
@@ -299,6 +303,37 @@ const replyToReview = async ({ reviewId, sellerId, body }, client) => {
   return result.rows[0];
 };
 
+const getSellerReviewProducts = async (sellerId, client = null) => {
+  const result = await run(
+    client,
+    `SELECT p.id,
+            p.title,
+            p.slug,
+            p.status,
+            (
+              SELECT pi.storage_key
+              FROM product_images pi
+              WHERE pi.product_id = p.id
+              ORDER BY pi.position ASC, pi.created_at ASC
+              LIMIT 1
+            ) AS image_key,
+            count(r.id) FILTER (WHERE r.status = 'published')::int AS review_count,
+            count(r.id) FILTER (
+              WHERE r.status = 'published' AND r.seller_reply IS NULL
+            )::int AS unanswered_count,
+            COALESCE(round(avg(r.rating) FILTER (WHERE r.status = 'published')::numeric, 1), 0)::float
+              AS average_rating
+     FROM products p
+     LEFT JOIN product_reviews r ON r.product_id = p.id
+     WHERE p.seller_id = $1
+     GROUP BY p.id
+     HAVING count(r.id) > 0
+     ORDER BY unanswered_count DESC, review_count DESC, p.title ASC`,
+    [sellerId],
+  );
+  return result.rows;
+};
+
 const getSellerReviewStats = async (sellerId, client = null) => {
   const result = await run(
     client,
@@ -331,5 +366,6 @@ module.exports = {
   listSellerReviews,
   findSellerReviewForUpdate,
   replyToReview,
+  getSellerReviewProducts,
   getSellerReviewStats,
 };

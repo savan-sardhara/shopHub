@@ -139,6 +139,14 @@ const listProducts = async (filters) => {
   };
 };
 
+const archiveProduct = async (id) => {
+  const row = await model.archiveProduct(id);
+  if (!row) {
+    throw ApiError.notFound('Product not found');
+  }
+  return presentProduct(row);
+};
+
 const setProductFeatured = async (id, isFeatured) => {
   const row = await model.setProductFeatured(id, isFeatured);
   if (!row) {
@@ -159,6 +167,8 @@ module.exports = {
   createCategory,
   updateCategory,
   listProducts,
+  presentProduct,
+  archiveProduct,
   setProductFeatured,
   getHomepage,
   updateHomepage,

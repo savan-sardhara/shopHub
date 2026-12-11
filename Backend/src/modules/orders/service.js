@@ -12,8 +12,7 @@ const { presentPaymentSession } = require('../payments/presenter');
 const ordersModel = require('./model');
 const { presentOrder, presentOrderSummary } = require('./presenter');
 
-const buildOrderNumber = (orderId) =>
-  `SH-${orderId.replace(/-/g, '').slice(0, 10).toUpperCase()}`;
+const buildOrderNumber = (orderId) => `SH-${orderId.replace(/-/g, '').slice(0, 10).toUpperCase()}`;
 
 const isPaymentRequired = () => config.payments.driver === 'razorpay';
 
@@ -33,6 +32,7 @@ const createOrder = async ({ user, guestToken, addressId, itemIds }) => {
       0,
     );
     const totals = calculateTotals(subtotalPaise);
+    paymentsService.assertPaymentAmountSupported(totals.totalPaise);
     const itemCount = cartItems.reduce((total, item) => total + Number(item.quantity), 0);
     const orderId = newId();
     const status = paymentRequired ? 'pending_payment' : 'placed';

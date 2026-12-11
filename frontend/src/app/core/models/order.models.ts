@@ -27,6 +27,11 @@ export interface OrderItem {
   unitPricePaise: number;
   quantity: number;
   lineTotalPaise: number;
+  seller: {
+    id: string;
+    storeName: string | null;
+    storeSlug: string | null;
+  } | null;
 }
 
 export interface OrderStatusEvent {

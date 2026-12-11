@@ -55,6 +55,7 @@ const productSummaryColumns = `
 const productDetailColumns = `
   ${productSummaryColumns},
   p.description,
+  p.seller_id,
   p.category_id AS category_ref_id
 `;
 

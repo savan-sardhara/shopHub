@@ -35,11 +35,22 @@ const presentDashboard = (data, days) => {
       gmvPaise: Number(row.gmv_paise || 0),
     })),
     topProducts: data.topProducts.map((row) => ({
+      id: row.product_id || null,
       slug: row.slug,
       title: row.title,
       imageUrl: row.image_key ? getPublicUrl(row.image_key) : null,
       units: Number(row.units || 0),
       revenuePaise: Number(row.revenue_paise || 0),
+      seller: row.seller_id
+        ? {
+            id: row.seller_id,
+            storeName: row.seller_store_name || null,
+            storeSlug: row.seller_store_slug || null,
+          }
+        : null,
+      latestOrder: row.latest_order_id
+        ? { id: row.latest_order_id, orderNumber: row.latest_order_number || null }
+        : null,
     })),
   };
 };

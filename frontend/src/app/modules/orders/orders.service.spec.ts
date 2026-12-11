@@ -44,6 +44,7 @@ const order: OrderDetail = {
       unitPricePaise: 250000,
       quantity: 1,
       lineTotalPaise: 250000,
+      seller: null,
     },
   ],
   statusHistory: [

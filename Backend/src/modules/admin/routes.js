@@ -4,7 +4,7 @@ const validate = require('../../middleware/validate');
 const { authenticate } = require('../../middleware/auth');
 const authorize = require('../../middleware/authorize');
 const controller = require('./controller');
-const { listQuery, sellerParams, moderateBody } = require('../sellers/validation');
+const { listQuery, sellerParams, adminNoteBody, moderateBody } = require('../sellers/validation');
 const { dashboardQuery } = require('./validation');
 const {
   categoryIdParams,
@@ -27,10 +27,16 @@ router.get(
   asyncHandler(controller.getDashboard),
 );
 router.get('/sellers', validate({ query: listQuery }), asyncHandler(controller.listSellers));
+router.get('/sellers/:id', validate({ params: sellerParams }), asyncHandler(controller.getSeller));
 router.patch(
   '/sellers/:id',
   validate({ params: sellerParams, body: moderateBody }),
   asyncHandler(controller.moderateSeller),
+);
+router.patch(
+  '/sellers/:id/note',
+  validate({ params: sellerParams, body: adminNoteBody }),
+  asyncHandler(controller.noteSeller),
 );
 
 router.get('/categories', asyncHandler(controller.listCategories));
@@ -54,6 +60,11 @@ router.patch(
   '/products/:id/featured',
   validate({ params: productIdParams, body: featureProductBody }),
   asyncHandler(controller.updateProductFeatured),
+);
+router.delete(
+  '/products/:id',
+  validate({ params: productIdParams }),
+  asyncHandler(controller.archiveProduct),
 );
 
 router.get('/homepage', asyncHandler(controller.getHomepage));

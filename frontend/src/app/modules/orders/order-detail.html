@@ -41,6 +41,26 @@
       </div>
     </div>
   } @else if (order(); as current) {
+    @if (paymentOutcome(); as outcome) {
+      @if (current.paymentStatus === 'pending') {
+        <div
+          class="mt-6 flex items-start gap-3 rounded-panel border border-terracotta/25 bg-terracotta/10 p-5 text-sm text-terracotta"
+        >
+          <span class="material-symbols-outlined text-[22px]">error</span>
+          <div>
+            <p class="font-semibold">
+              {{ outcome === 'failed' ? 'Payment did not complete.' : 'Payment is still pending.' }}
+            </p>
+            <p class="mt-1 leading-6">
+              Your order <span class="font-mono">{{ current.orderNumber }}</span> was created and the
+              pieces are being held for you. Use “Pay now” to try again before the payment window
+              closes.
+            </p>
+          </div>
+        </div>
+      }
+    }
+
     @if (justPlaced() && current.status !== 'cancelled') {
       <div
         class="mt-6 flex items-start gap-3 rounded-panel border border-forest/20 bg-citrus/45 p-5 text-sm text-forest"
@@ -120,6 +140,11 @@
                   <p class="text-[11px] uppercase tracking-[0.14em] text-terracotta">
                     {{ item.brand }}
                   </p>
+                  @if (item.seller?.storeName) {
+                    <p class="mt-1 text-[11px] text-muted">
+                      Sold by <span class="font-semibold text-forest">{{ item.seller?.storeName }}</span>
+                    </p>
+                  }
                   <a
                     [routerLink]="['/product', item.slug]"
                     class="mt-1 block font-semibold text-ink hover:text-forest"

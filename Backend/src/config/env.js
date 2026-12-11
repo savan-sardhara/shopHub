@@ -95,6 +95,10 @@ const schema = z
     RAZORPAY_KEY_ID: optionalString,
     RAZORPAY_KEY_SECRET: optionalString,
     RAZORPAY_WEBHOOK_SECRET: optionalString,
+    RAZORPAY_MAX_ORDER_AMOUNT_PAISE: z.preprocess(
+      (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+      z.coerce.number().int().positive().optional(),
+    ),
 
     SEED_PASSWORD: z.string().min(8).default('Password123!'),
   })
@@ -259,6 +263,7 @@ const config = {
       keyId: env.RAZORPAY_KEY_ID,
       keySecret: env.RAZORPAY_KEY_SECRET,
       webhookSecret: env.RAZORPAY_WEBHOOK_SECRET,
+      maxOrderAmountPaise: env.RAZORPAY_MAX_ORDER_AMOUNT_PAISE ?? 50_000_000,
     },
   },
 };

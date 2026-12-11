@@ -26,4 +26,16 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () =>
       import('./sellers/admin-sellers').then((module) => module.AdminSellersPage),
   },
+  {
+    path: 'reports',
+    loadComponent: () =>
+      import('./reports/admin-reports').then((module) => module.AdminReportsPage),
+  },
+  {
+    path: 'sellers/:id',
+    loadComponent: () =>
+      import('./sellers/seller-detail/admin-seller-detail').then(
+        (module) => module.AdminSellerDetailPage,
+      ),
+  },
 ];

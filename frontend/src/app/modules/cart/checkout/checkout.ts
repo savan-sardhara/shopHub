@@ -202,6 +202,7 @@ export class CheckoutPage {
         });
         return;
       }
+      this.cartService.refresh();
       this.orderError.set(apiErrorMessage(error, 'We could not place your order.'));
     } finally {
       this.placingOrder.set(false);

@@ -38,6 +38,11 @@ const sellerStats = async (req, res) => {
   sendSuccess(res, { stats });
 };
 
+const sellerReviewProducts = async (req, res) => {
+  const products = await service.getSellerReviewProducts(req.user.id);
+  sendSuccess(res, products);
+};
+
 const reply = async (req, res) => {
   const data = await service.replyToReview(
     req.user.id,
@@ -53,5 +58,6 @@ module.exports = {
   vote,
   listSellerReviews,
   sellerStats,
+  sellerReviewProducts,
   reply,
 };

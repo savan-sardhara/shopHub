@@ -47,6 +47,16 @@ export class OrderDetailPage {
     { initialValue: this.route.snapshot.queryParamMap.get('placed') === '1' },
   );
 
+  protected readonly paymentOutcome = toSignal<'failed' | 'pending' | null>(
+    this.route.queryParamMap.pipe(
+      map((params) => {
+        const outcome = params.get('payment');
+        return outcome === 'failed' || outcome === 'pending' ? outcome : null;
+      }),
+    ),
+    { initialValue: null },
+  );
+
   protected readonly detail = resource({
     params: () => this.orderId(),
     loader: ({ params: id }) => firstValueFrom(this.ordersService.getOrder(id)),

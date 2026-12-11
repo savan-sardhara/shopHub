@@ -16,7 +16,7 @@
   </div>
 } @else if (page(); as home) {
   <section class="mx-auto max-w-[1440px] px-6 py-16 lg:px-10 lg:py-24">
-    <div class="grid gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:items-end">
+    <div class="grid gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
       <div class="max-w-2xl">
         <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">
           {{ home.hero.eyebrow }}
@@ -58,13 +58,13 @@
           <img
             [src]="home.hero.imageUrl"
             [alt]="home.hero.title"
-            class="aspect-[4/5] w-full rounded-[14px] object-cover"
+            class="aspect-[4/3] w-full rounded-[14px] object-cover"
           />
         </div>
       } @else {
         <div class="rounded-panel border border-hairline bg-surface p-2 shadow-sm">
           <div
-            class="flex aspect-[4/5] flex-col justify-between rounded-[14px] bg-forest p-8 text-canvas"
+            class="flex aspect-[4/3] flex-col justify-between rounded-[14px] bg-forest p-6 text-canvas sm:p-8"
           >
             <div
               class="flex items-center justify-between text-xs uppercase tracking-[0.2em] text-citrus"
@@ -136,6 +136,20 @@
                         decoding="async"
                         class="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.025]"
                       />
+                    } @else {
+                      <div
+                        class="relative flex aspect-[4/3] flex-col justify-between overflow-hidden bg-forest p-5 text-canvas"
+                      >
+                        <span class="text-[10px] uppercase tracking-[0.2em] text-citrus"
+                          >ShopHub</span
+                        >
+                        <span class="font-display text-2xl leading-tight">{{ category.name }}</span>
+                        <span
+                          class="pointer-events-none absolute -bottom-5 -right-2 font-display text-[80px] leading-none text-canvas/10"
+                          aria-hidden="true"
+                          >{{ category.name.charAt(0) }}</span
+                        >
+                      </div>
                     }
                   </div>
                   <div class="mt-4 flex items-baseline justify-between gap-3">
@@ -201,7 +215,7 @@
     @if (section.type === 'promo') {
       <section class="mx-auto max-w-[1440px] px-6 pb-16 lg:px-10 lg:pb-24">
         <div
-          class="grid gap-8 rounded-panel px-7 py-10 sm:px-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-end lg:px-14 lg:py-14"
+          class="grid gap-8 rounded-panel px-7 py-10 sm:px-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:px-14 lg:py-14"
           [class]="promoShell(section.tone)"
         >
           <div>

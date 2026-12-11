@@ -16,6 +16,7 @@ router.get(
   asyncHandler(controller.listSellerReviews),
 );
 router.get('/reviews/stats', asyncHandler(controller.sellerStats));
+router.get('/reviews/products', asyncHandler(controller.sellerReviewProducts));
 router.post(
   '/reviews/:id/reply',
   validate({ params: reviewParams, body: replyBody }),

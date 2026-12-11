@@ -46,9 +46,60 @@
     </div>
   }
 
-  <div
-    class="mt-8 flex flex-col gap-3 rounded-panel border border-hairline bg-surface p-4 sm:flex-row sm:items-center"
-  >
+  <div class="mt-8 grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
+    <aside
+      class="rounded-panel border border-hairline bg-surface p-3 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto"
+    >
+      <p class="px-2 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
+        Products
+      </p>
+      <button
+        type="button"
+        (click)="selectProduct(undefined)"
+        class="flex w-full items-center justify-between gap-3 rounded-control px-3 py-2.5 text-left text-sm transition-colors"
+        [class]="
+          selectedProductId() === undefined
+            ? 'bg-forest text-white'
+            : 'text-muted hover:bg-canvas hover:text-forest'
+        "
+      >
+        <span>All reviews</span>
+        <span class="text-[11px] tabular-nums opacity-70">{{ stats.value()?.totalReviews ?? 0 }}</span>
+      </button>
+      @for (product of productTabs.value(); track product.id) {
+        <button
+          type="button"
+          (click)="selectProduct(product.id)"
+          class="flex w-full items-start justify-between gap-3 rounded-control px-3 py-2.5 text-left text-sm transition-colors"
+          [class]="
+            selectedProductId() === product.id
+              ? 'bg-forest text-white'
+              : 'text-muted hover:bg-canvas hover:text-forest'
+          "
+        >
+          <span class="min-w-0">
+            <span class="flex items-center gap-2">
+              <span class="line-clamp-2">{{ product.title }}</span>
+              @if (product.unansweredCount > 0) {
+                <span
+                  class="h-2 w-2 shrink-0 rounded-full bg-terracotta"
+                  [attr.aria-label]="product.unansweredCount + ' reviews need a reply'"
+                ></span>
+              }
+            </span>
+            <span class="mt-1 block text-[11px] opacity-60">
+              {{ product.reviewCount }} {{ product.reviewCount === 1 ? 'review' : 'reviews' }}
+            </span>
+          </span>
+          <span class="text-[11px] tabular-nums opacity-70">{{ product.reviewCount }}</span>
+        </button>
+      }
+    </aside>
+
+    <div class="min-w-0">
+      <div
+        class="flex flex-col gap-3 rounded-panel border border-hairline bg-surface p-4 sm:flex-row sm:items-center"
+      >
     <div class="flex flex-1 items-center gap-2">
       <label for="review-search" class="sr-only">Search reviews</label>
       <span class="material-symbols-outlined text-[20px] text-muted">search</span>
@@ -277,4 +328,6 @@
       </div>
     }
   }
+    </div>
+  </div>
 </section>

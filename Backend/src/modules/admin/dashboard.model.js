@@ -105,14 +105,24 @@ const getDashboardMetrics = async (days) => {
          oi.product_slug AS slug,
          oi.title,
          oi.image_key,
+         p.id AS product_id,
+         sp.id AS seller_id,
+         sp.store_name AS seller_store_name,
+         sp.store_slug AS seller_store_slug,
+         (array_agg(o.order_number ORDER BY o.created_at DESC, o.id DESC))[1]
+           AS latest_order_number,
+         (array_agg(o.id ORDER BY o.created_at DESC, o.id DESC))[1]
+           AS latest_order_id,
          sum(oi.quantity)::int AS units,
          sum(oi.line_total_paise)::bigint AS revenue_paise
        FROM order_items oi
        JOIN orders o ON o.id = oi.order_id
+       LEFT JOIN products p ON p.id = oi.product_id
+       LEFT JOIN seller_profiles sp ON sp.id = p.seller_id
        WHERE o.created_at >= now() - ($1::int * interval '1 day')
          AND o.payment_status = 'paid'
          AND o.status <> 'cancelled'
-       GROUP BY oi.product_slug, oi.title, oi.image_key
+       GROUP BY oi.product_slug, oi.title, oi.image_key, p.id, sp.id, sp.store_name, sp.store_slug
        ORDER BY revenue_paise DESC, units DESC
        LIMIT 5`,
         params,

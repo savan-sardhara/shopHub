@@ -289,8 +289,27 @@
                   </span>
                 }
                 <div class="min-w-0 flex-1">
-                  <p class="truncate text-sm font-semibold text-forest">{{ product.title }}</p>
-                  <p class="mt-0.5 text-xs text-muted">{{ product.units }} units sold</p>
+                  <a
+                    [routerLink]="['/product', product.slug]"
+                    class="block truncate text-sm font-semibold text-forest hover:underline"
+                    >{{ product.title }}</a
+                  >
+                  <p class="mt-0.5 text-xs text-muted">
+                    {{ product.units }} units sold
+                    @if (product.seller?.storeName) {
+                      · Sold by
+                      <a
+                        [routerLink]="['/admin/sellers', product.seller?.id]"
+                        class="font-semibold text-forest hover:underline"
+                        >{{ product.seller?.storeName }}</a
+                      >
+                    }
+                  </p>
+                  @if (product.latestOrder?.orderNumber) {
+                    <p class="mt-0.5 font-mono text-[11px] text-muted">
+                      Latest order {{ product.latestOrder?.orderNumber }}
+                    </p>
+                  }
                 </div>
                 <p class="text-sm font-semibold tabular-nums text-forest">
                   {{ product.revenuePaise | price }}

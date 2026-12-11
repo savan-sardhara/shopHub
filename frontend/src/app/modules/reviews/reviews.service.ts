@@ -9,6 +9,7 @@ import {
   ReviewVoteResult,
   SellerReviewListFilters,
   SellerReviewListResult,
+  SellerReviewProduct,
   SellerReviewStats,
 } from '../../core/models/review.models';
 import { environment } from '../../../environments/environment';
@@ -62,6 +63,9 @@ export class ReviewsService {
     if (filters.status) {
       params = params.set('status', filters.status);
     }
+    if (filters.productId) {
+      params = params.set('productId', filters.productId);
+    }
     if (filters.q) {
       params = params.set('q', filters.q);
     }
@@ -83,6 +87,12 @@ export class ReviewsService {
     return this.http
       .get<ApiSuccess<{ stats: SellerReviewStats }>>(`${this.baseUrl}/seller/reviews/stats`)
       .pipe(map((response) => response.data.stats));
+  }
+
+  getSellerReviewProducts(): Observable<SellerReviewProduct[]> {
+    return this.http
+      .get<ApiSuccess<SellerReviewProduct[]>>(`${this.baseUrl}/seller/reviews/products`)
+      .pipe(map((response) => response.data));
   }
 
   reply(reviewId: string, reply: string): Observable<{ reviewId: string; sellerReply: string }> {

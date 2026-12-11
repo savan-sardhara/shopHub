@@ -58,6 +58,7 @@ export class SellerLayout {
         { label: 'Payments', path: '/seller/payments', icon: 'payments' },
         { label: 'Refunds', path: '/seller/refunds', icon: 'currency_exchange' },
         { label: 'Reviews', path: '/seller/reviews', icon: 'reviews' },
+        { label: 'Product reports', path: '/seller/reports', icon: 'flag' },
       ],
     },
     {

@@ -36,6 +36,13 @@ const presentOrderItem = (row) => ({
   unitPricePaise: toNumber(row.unit_price_paise),
   quantity: toNumber(row.quantity),
   lineTotalPaise: toNumber(row.line_total_paise),
+  seller: row.seller_id
+    ? {
+        id: row.seller_id,
+        storeName: row.seller_store_name || null,
+        storeSlug: row.seller_store_slug || null,
+      }
+    : null,
 });
 
 const presentStatusHistory = (row) => ({

@@ -3,6 +3,7 @@ const ApiError = require('../../utils/ApiError');
 const config = require('../../config/env');
 const { withTransaction } = require('../../config/db');
 const { newId } = require('../../utils/id');
+const { formatINR } = require('../../utils/money');
 const events = require('../../events');
 const { EVENTS } = require('../../events/names');
 const payments = require('../../infra/payments');
@@ -20,6 +21,33 @@ const requireRazorpay = () => {
   if (config.payments.driver !== 'razorpay') {
     throw ApiError.badRequest('Card payments are not enabled');
   }
+};
+
+const paymentAmountLimitMessage = (amountPaise, maxPaise) => {
+  const amount = formatINR(amountPaise);
+  const max = formatINR(maxPaise);
+  return `This order total (${amount}) exceeds the ${max} limit for online card payments. Please reduce the order value or contact support.`;
+};
+
+const assertPaymentAmountSupported = (amountPaise) => {
+  if (config.payments.driver !== 'razorpay') {
+    return;
+  }
+  const maxPaise = Number(config.payments.razorpay.maxOrderAmountPaise);
+  const totalPaise = Number(amountPaise);
+  if (Number.isFinite(maxPaise) && totalPaise > maxPaise) {
+    throw ApiError.badRequest(paymentAmountLimitMessage(totalPaise, maxPaise));
+  }
+};
+
+const isPaymentAmountLimitError = (error) => {
+  const description =
+    error?.error?.description ||
+    error?.error?.message ||
+    error?.description ||
+    error?.message ||
+    '';
+  return /amount exceeds (the )?maximum amount/i.test(String(description));
 };
 
 const paymentCustomer = (order, user) => ({
@@ -65,15 +93,9 @@ const sendCancelledNotification = async (orderId, refunded) => {
   events.publish(EVENTS.ORDER_STATUS_CHANGED, { orderId, status: 'cancelled' });
 };
 
-const applyCapturedInTransaction = async (
-  { payment, providerPaymentId, method },
-  client,
-) => {
+const applyCapturedInTransaction = async ({ payment, providerPaymentId, method }, client) => {
   if (payment.order_status === 'cancelled') {
-    await paymentsModel.markCaptured(
-      { id: payment.id, providerPaymentId, method },
-      client,
-    );
+    await paymentsModel.markCaptured({ id: payment.id, providerPaymentId, method }, client);
     return { changed: false, lateCapture: true, orderId: payment.order_id };
   }
 
@@ -134,6 +156,7 @@ const applyAuthorizedInTransaction = async ({ payment, providerPaymentId, method
 
 const createPaymentForOrder = async ({ order, user }) => {
   requireRazorpay();
+  assertPaymentAmountSupported(order.total_paise);
 
   if (order.status !== 'pending_payment') {
     throw ApiError.conflict('This order is no longer awaiting payment');
@@ -161,17 +184,21 @@ const createPaymentForOrder = async ({ order, user }) => {
     });
   } catch (error) {
     console.error('Razorpay order creation failed', error);
+    if (isPaymentAmountLimitError(error)) {
+      const amount = formatINR(Number(order.total_paise));
+      throw ApiError.badRequest(
+        `This order total (${amount}) exceeds the online payment limit for card payments. ` +
+          'Please reduce the order value or contact support.',
+      );
+    }
     throw ApiError.badGateway('We could not start the payment. Please try again.');
   }
 
   try {
     const payment = await withTransaction(async (client) => {
-      const lockedOrder = await ordersModel.findOrderByIdForUser(
-        order.id,
-        order.user_id,
-        client,
-        { forUpdate: true },
-      );
+      const lockedOrder = await ordersModel.findOrderByIdForUser(order.id, order.user_id, client, {
+        forUpdate: true,
+      });
 
       if (!lockedOrder || lockedOrder.status !== 'pending_payment') {
         throw ApiError.conflict('This order is no longer awaiting payment');
@@ -321,7 +348,9 @@ const verifyPayment = async ({ userId, providerOrderId, paymentId, signature }) 
       payment: attempt,
       providerPaymentId: providerPayment.id,
     });
-    throw ApiError.conflict('The order expired before payment completed. The payment is being refunded.');
+    throw ApiError.conflict(
+      'The order expired before payment completed. The payment is being refunded.',
+    );
   }
 
   if (result.changed) {
@@ -389,12 +418,9 @@ const cancelOrder = async ({ order, user, reason }) => {
     }
 
     const updated = await withTransaction(async (client) => {
-      const lockedOrder = await ordersModel.findOrderByIdForUser(
-        order.id,
-        order.user_id,
-        client,
-        { forUpdate: true },
-      );
+      const lockedOrder = await ordersModel.findOrderByIdForUser(order.id, order.user_id, client, {
+        forUpdate: true,
+      });
       if (!lockedOrder || lockedOrder.status === 'cancelled') {
         return lockedOrder || order;
       }
@@ -440,12 +466,9 @@ const cancelOrder = async ({ order, user, reason }) => {
   }
 
   const updated = await withTransaction(async (client) => {
-    const lockedOrder = await ordersModel.findOrderByIdForUser(
-      order.id,
-      order.user_id,
-      client,
-      { forUpdate: true },
-    );
+    const lockedOrder = await ordersModel.findOrderByIdForUser(order.id, order.user_id, client, {
+      forUpdate: true,
+    });
     if (!lockedOrder || lockedOrder.status === 'cancelled') {
       return lockedOrder || order;
     }
@@ -575,8 +598,7 @@ const handleWebhook = async ({ rawBody, signature, eventId, log }) => {
   }
 
   const eventType = body.event;
-  const uniqueEventId =
-    eventId || crypto.createHash('sha256').update(rawBody).digest('hex');
+  const uniqueEventId = eventId || crypto.createHash('sha256').update(rawBody).digest('hex');
 
   let outcome;
   try {
@@ -600,11 +622,9 @@ const handleWebhook = async ({ rawBody, signature, eventId, log }) => {
 
       let result = { changed: false, orderId: null, lateCapture: false };
       if (paymentEntity?.order_id) {
-        const payment = await paymentsModel.findByProviderOrderId(
-          paymentEntity.order_id,
-          client,
-          { forUpdate: true },
-        );
+        const payment = await paymentsModel.findByProviderOrderId(paymentEntity.order_id, client, {
+          forUpdate: true,
+        });
 
         if (payment) {
           const captureEvent = eventType === 'payment.captured' || eventType === 'order.paid';
@@ -612,8 +632,7 @@ const handleWebhook = async ({ rawBody, signature, eventId, log }) => {
             paymentEntity.amount === undefined ||
             Number(paymentEntity.amount) === Number(payment.amount_paise);
           const currencyMatches =
-            paymentEntity.currency === undefined ||
-            paymentEntity.currency === payment.currency;
+            paymentEntity.currency === undefined || paymentEntity.currency === payment.currency;
 
           if (captureEvent && (!amountMatches || !currencyMatches)) {
             if (log) {
@@ -708,4 +727,5 @@ module.exports = {
   cancelOrder,
   expirePendingOrders,
   handleWebhook,
+  assertPaymentAmountSupported,
 };

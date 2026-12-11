@@ -40,11 +40,14 @@ export interface AdminDashboardSeriesPoint {
 }
 
 export interface AdminDashboardProduct {
+  id: string | null;
   slug: string;
   title: string;
   imageUrl: string | null;
   units: number;
   revenuePaise: number;
+  seller: { id: string; storeName: string | null; storeSlug: string | null } | null;
+  latestOrder: { id: string; orderNumber: string | null } | null;
 }
 
 export interface AdminDashboard {
@@ -130,6 +133,18 @@ export interface AdminProductListResult {
   meta: PaginationMeta;
 }
 
+export interface AdminSellerDetail {
+  seller: SellerProfile;
+  products: AdminProduct[];
+  stats: {
+    total: number;
+    active: number;
+    draft: number;
+    archived: number;
+    units: number;
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class AdminService {
   private readonly http = inject(HttpClient);
@@ -168,6 +183,23 @@ export class AdminService {
       .patch<ApiSuccess<{ sellerProfile: SellerProfile }>>(
         `${this.baseUrl}/admin/sellers/${encodeURIComponent(sellerId)}`,
         { status, rejectionReason },
+      )
+      .pipe(map((response) => response.data.sellerProfile));
+  }
+
+  getSeller(sellerId: string): Observable<AdminSellerDetail> {
+    return this.http
+      .get<ApiSuccess<AdminSellerDetail>>(
+        `${this.baseUrl}/admin/sellers/${encodeURIComponent(sellerId)}`,
+      )
+      .pipe(map((response) => response.data));
+  }
+
+  noteSeller(sellerId: string, note: string): Observable<SellerProfile> {
+    return this.http
+      .patch<ApiSuccess<{ sellerProfile: SellerProfile }>>(
+        `${this.baseUrl}/admin/sellers/${encodeURIComponent(sellerId)}/note`,
+        { note },
       )
       .pipe(map((response) => response.data.sellerProfile));
   }
@@ -238,6 +270,14 @@ export class AdminService {
           meta: response.meta ?? emptyMeta,
         })),
       );
+  }
+
+  archiveProduct(id: string): Observable<AdminProduct> {
+    return this.http
+      .delete<ApiSuccess<{ product: AdminProduct }>>(
+        `${this.baseUrl}/admin/products/${encodeURIComponent(id)}`,
+      )
+      .pipe(map((response) => response.data.product));
   }
 
   setProductFeatured(id: string, isFeatured: boolean): Observable<AdminProduct> {

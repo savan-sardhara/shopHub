@@ -86,6 +86,12 @@
               <p class="mt-1 font-mono text-xs text-muted">{{ seller.storeSlug }}</p>
             </div>
             <div class="flex flex-wrap gap-2">
+              <a
+                [routerLink]="['/admin/sellers', seller.id]"
+                class="rounded-control border border-hairline bg-canvas px-4 py-2 text-sm font-semibold text-forest hover:border-forest/30"
+              >
+                Open profile
+              </a>
               @if (seller.status !== 'approved') {
                 <button
                   type="button"
@@ -117,6 +123,13 @@
               class="mt-4 rounded-control border border-hairline bg-canvas px-4 py-3 text-sm text-muted"
             >
               Previous note: {{ seller.rejectionReason }}
+            </p>
+          }
+          @if (seller.adminNote) {
+            <p
+              class="mt-4 rounded-control border border-citrus/60 bg-citrus/25 px-4 py-3 text-sm text-muted"
+            >
+              <span class="font-semibold text-forest">Admin note:</span> {{ seller.adminNote }}
             </p>
           }
 

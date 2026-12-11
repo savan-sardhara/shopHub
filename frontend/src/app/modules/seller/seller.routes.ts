@@ -51,6 +51,11 @@ export const SELLER_ROUTES: Routes = [
       import('./refunds/seller-refunds').then((module) => module.SellerRefundsPage),
   },
   {
+    path: 'reports',
+    loadComponent: () =>
+      import('./reports/seller-reports').then((module) => module.SellerReportsPage),
+  },
+  {
     path: 'settings',
     loadComponent: () =>
       import('./settings/seller-settings').then((module) => module.SellerSettingsPage),

@@ -70,6 +70,23 @@ const itemColumns = `
   created_at
 `;
 
+const itemWithSellerColumns = `
+  oi.id,
+  oi.order_id,
+  oi.product_id,
+  oi.product_slug,
+  oi.title,
+  oi.brand,
+  oi.image_key,
+  oi.unit_price_paise,
+  oi.quantity,
+  oi.line_total_paise,
+  oi.created_at,
+  p.seller_id,
+  sp.store_name AS seller_store_name,
+  sp.store_slug AS seller_store_slug
+`;
+
 const run = (client, text, params) => (client ? client.query(text, params) : query(text, params));
 
 const createOrder = async (data, client) => {
@@ -131,7 +148,14 @@ const createStatusHistory = async (data, client) => {
     `INSERT INTO order_status_history (id, order_id, from_status, to_status, note, created_by)
      VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING id, order_id, from_status, to_status, note, created_at`,
-    [data.id, data.orderId, data.fromStatus || null, data.toStatus, data.note || null, data.createdBy],
+    [
+      data.id,
+      data.orderId,
+      data.fromStatus || null,
+      data.toStatus,
+      data.note || null,
+      data.createdBy,
+    ],
   );
   return result.rows[0];
 };
@@ -255,10 +279,12 @@ const markOrderPaymentRefunded = async (orderId, client) => {
 const findOrderItems = async (orderId, client = null) => {
   const result = await run(
     client,
-    `SELECT ${itemColumns}
-     FROM order_items
-     WHERE order_id = $1
-     ORDER BY created_at ASC, id ASC`,
+    `SELECT ${itemWithSellerColumns}
+     FROM order_items oi
+     LEFT JOIN products p ON p.id = oi.product_id
+     LEFT JOIN seller_profiles sp ON sp.id = p.seller_id
+     WHERE oi.order_id = $1
+     ORDER BY oi.created_at ASC, oi.id ASC`,
     [orderId],
   );
   return result.rows;
@@ -286,11 +312,9 @@ const findOrdersByUser = async ({ userId, limit, offset }) => {
      LIMIT $2 OFFSET $3`,
     [userId, limit, offset],
   );
-  const totalPromise = run(
-    null,
-    'SELECT count(*)::int AS total FROM orders WHERE user_id = $1',
-    [userId],
-  );
+  const totalPromise = run(null, 'SELECT count(*)::int AS total FROM orders WHERE user_id = $1', [
+    userId,
+  ]);
 
   const [rowsResult, totalResult] = await Promise.all([rowsPromise, totalPromise]);
   return { rows: rowsResult.rows, total: totalResult.rows[0].total };

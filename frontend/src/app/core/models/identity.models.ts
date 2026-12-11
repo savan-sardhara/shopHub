@@ -9,6 +9,8 @@ export interface SellerProfile {
   description: string | null;
   status: SellerStatus;
   rejectionReason: string | null;
+  adminNote: string | null;
+  adminNoteAt: string | null;
   supportEmail: string | null;
   supportPhone: string | null;
   orderProcessingDays: number;

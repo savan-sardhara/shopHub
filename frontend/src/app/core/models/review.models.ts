@@ -68,8 +68,20 @@ export interface SellerReviewStats {
   averageRating: number;
 }
 
+export interface SellerReviewProduct {
+  id: string;
+  title: string;
+  slug: string;
+  status: string;
+  imageUrl: string | null;
+  reviewCount: number;
+  unansweredCount: number;
+  averageRating: number;
+}
+
 export interface SellerReviewListFilters {
   status?: ReviewStatus;
+  productId?: string;
   q?: string;
   page?: number;
   limit?: number;

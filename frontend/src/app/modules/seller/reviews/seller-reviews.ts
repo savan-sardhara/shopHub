@@ -4,7 +4,11 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { PaginationMeta } from '../../../core/models/api.models';
-import { ProductReview, ReviewStatus } from '../../../core/models/review.models';
+import {
+  ProductReview,
+  ReviewStatus,
+  SellerReviewProduct,
+} from '../../../core/models/review.models';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { ReviewsService } from '../../reviews/reviews.service';
 
@@ -26,12 +30,14 @@ export class SellerReviewsPage {
 
   protected readonly statusOptions = statusOptions;
   protected readonly status = signal<ReviewStatus | undefined>(undefined);
+  protected readonly selectedProductId = signal<string | undefined>(undefined);
   protected readonly query = signal('');
   protected readonly appliedQuery = signal('');
   protected readonly page = signal(1);
 
   protected readonly filters = computed(() => ({
     status: this.status(),
+    productId: this.selectedProductId(),
     q: this.appliedQuery() || undefined,
     page: this.page(),
     limit: 20,
@@ -44,6 +50,10 @@ export class SellerReviewsPage {
   });
   protected readonly stats = resource({
     loader: () => firstValueFrom(this.reviewsService.getSellerStats()),
+  });
+  protected readonly productTabs = resource({
+    loader: () => firstValueFrom(this.reviewsService.getSellerReviewProducts()),
+    defaultValue: [] as SellerReviewProduct[],
   });
 
   protected readonly meta = computed(() => this.reviews.value().meta ?? emptyMeta);
@@ -61,6 +71,12 @@ export class SellerReviewsPage {
   protected selectStatus(value: string): void {
     this.status.set(statusOptions.find((option) => option.value === value)?.value);
     this.page.set(1);
+  }
+
+  protected selectProduct(productId: string | undefined): void {
+    this.selectedProductId.set(productId);
+    this.page.set(1);
+    this.cancelReply();
   }
 
   protected search(): void {
@@ -95,6 +111,7 @@ export class SellerReviewsPage {
         this.cancelReply();
         this.reviews.reload();
         this.stats.reload();
+        this.productTabs.reload();
       },
       error: (error: unknown) => {
         this.replySaving.set(false);

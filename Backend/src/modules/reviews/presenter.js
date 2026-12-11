@@ -54,6 +54,17 @@ const presentSellerReview = (row) => ({
   orderedQuantity: toNumber(row.ordered_quantity),
 });
 
+const presentSellerReviewProduct = (row) => ({
+  id: row.id,
+  title: row.title,
+  slug: row.slug,
+  status: row.status,
+  imageUrl: row.image_key ? getPublicUrl(row.image_key) : null,
+  reviewCount: toNumber(row.review_count),
+  unansweredCount: toNumber(row.unanswered_count),
+  averageRating: Number(row.average_rating || 0),
+});
+
 const presentSellerReviewStats = (row) => ({
   totalReviews: toNumber(row.total_reviews),
   publishedReviews: toNumber(row.published_reviews),
@@ -65,5 +76,6 @@ module.exports = {
   presentPublicReview,
   presentReviewSummary,
   presentSellerReview,
+  presentSellerReviewProduct,
   presentSellerReviewStats,
 };

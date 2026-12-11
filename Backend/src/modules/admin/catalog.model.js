@@ -121,6 +121,10 @@ const buildProductFilters = (filters) => {
     params.push(filters.categoryId);
     clauses.push(`p.category_id = $${params.length}`);
   }
+  if (filters.sellerId) {
+    params.push(filters.sellerId);
+    clauses.push(`p.seller_id = $${params.length}`);
+  }
   if (filters.featured !== undefined) {
     params.push(filters.featured);
     clauses.push(`p.is_featured = $${params.length}`);
@@ -172,6 +176,21 @@ const findProductById = async (id) => {
   return result.rows[0] || null;
 };
 
+const archiveProduct = async (id) => {
+  const result = await query(
+    `UPDATE products
+     SET status = 'archived', is_featured = false, updated_at = now()
+     WHERE id = $1 AND status <> 'archived'
+     RETURNING id`,
+    [id],
+  );
+  if (result.rows[0]) {
+    return findProductById(id);
+  }
+  const existing = await findProductById(id);
+  return existing ? { archived: true, ...existing } : null;
+};
+
 const setProductFeatured = async (id, isFeatured) => {
   const result = await query(
     `UPDATE products
@@ -195,5 +214,6 @@ module.exports = {
   updateCategory,
   listProducts,
   findProductById,
+  archiveProduct,
   setProductFeatured,
 };

@@ -1,5 +1,6 @@
 import { Component, computed, inject, resource, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom, finalize } from 'rxjs';
 import { SellerProfile, SellerStatus } from '../../../core/models/identity.models';
 import { apiErrorMessage } from '../../../core/utils/api-error';
@@ -13,7 +14,7 @@ const statusTabs: Array<{ label: string; value: SellerStatus }> = [
 
 @Component({
   selector: 'app-admin-sellers',
-  imports: [],
+  imports: [RouterLink],
   templateUrl: './admin-sellers.html',
 })
 export class AdminSellersPage {

@@ -31,6 +31,7 @@ const voteBody = z.object({
 
 const sellerReviewListQuery = z.object({
   status: reviewStatus.optional(),
+  productId: z.string().uuid().optional(),
   q: z.string().trim().max(120).optional(),
   page: z.coerce.number().int().min(1).max(10000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),

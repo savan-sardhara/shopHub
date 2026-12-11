@@ -3,12 +3,15 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, firstValueFrom, map } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { WishlistService } from '../../core/wishlist/wishlist.service';
+import { ConfirmDialogService } from '../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { PricePipe } from '../../shared/ui/price.pipe';
 import { ProductCard } from '../../shared/ui/product-card/product-card';
 import { CartService } from '../cart/cart.service';
 import { ProductReviews } from '../reviews/product-reviews';
+import { ReportsService } from '../reports/reports.service';
 import { CatalogService } from './catalog.service';
 
 @Component({
@@ -24,6 +27,9 @@ export class ProductDetailPage {
   private readonly router = inject(Router);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
+  private readonly auth = inject(AuthService);
+  private readonly dialog = inject(ConfirmDialogService);
+  private readonly reports = inject(ReportsService);
   protected readonly wishlist = inject(WishlistService);
 
   private readonly slug = toSignal(
@@ -74,6 +80,9 @@ export class ProductDetailPage {
   protected readonly buyingNow = signal(false);
   protected readonly added = signal(false);
   protected readonly cartError = signal('');
+  protected readonly reporting = signal(false);
+  protected readonly reportMessage = signal('');
+  protected readonly reportError = signal('');
   protected readonly maxQuantity = computed(() => Math.min(10, this.product()?.stockQuantity ?? 0));
 
   constructor() {
@@ -162,6 +171,54 @@ export class ProductDetailPage {
         },
         error: (error: unknown) => {
           this.cartError.set(apiErrorMessage(error, 'We could not start this purchase.'));
+        },
+      });
+  }
+
+  protected async reportProduct(): Promise<void> {
+    const item = this.product();
+    if (!item || this.reporting()) {
+      return;
+    }
+    if (!this.auth.user()) {
+      await this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
+      return;
+    }
+
+    const details = await this.dialog.requestReason({
+      title: `Report ${item.title}?`,
+      message:
+        'This report goes to the seller and ShopHub admins. Use it for unsafe, misleading or prohibited listings.',
+      reasonLabel: 'What is wrong with this listing?',
+      reasonPlaceholder: 'Describe the issue in a sentence or two.',
+      reasonMinLength: 10,
+      reasonOptions: [
+        'Counterfeit or fake product',
+        'Prohibited or unsafe item',
+        'Misleading description or image',
+        'Wrong category',
+        'Damaged or not as described',
+      ],
+      confirmLabel: 'Submit report',
+      cancelLabel: 'Cancel',
+      tone: 'danger',
+    });
+    if (!details) {
+      return;
+    }
+
+    this.reporting.set(true);
+    this.reportMessage.set('');
+    this.reportError.set('');
+    this.reports
+      .createReport(item.slug, { reason: 'other', details })
+      .pipe(finalize(() => this.reporting.set(false)))
+      .subscribe({
+        next: () => {
+          this.reportMessage.set('Report submitted. Seller and ShopHub admins can review it.');
+        },
+        error: (error: unknown) => {
+          this.reportError.set(apiErrorMessage(error, 'We could not submit this report.'));
         },
       });
   }

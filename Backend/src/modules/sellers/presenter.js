@@ -13,6 +13,8 @@ const presentSellerProfile = (row, { includeUser = false } = {}) => {
     description: row.description || null,
     status: row.status,
     rejectionReason: row.rejection_reason || null,
+    adminNote: row.admin_note || null,
+    adminNoteAt: toIsoString(row.admin_note_at),
     supportEmail: row.support_email || null,
     supportPhone: row.support_phone || null,
     orderProcessingDays: Number(row.order_processing_days ?? 2),

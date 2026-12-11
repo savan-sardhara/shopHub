@@ -2,6 +2,7 @@ const { sendSuccess } = require('../../utils/response');
 const sellersService = require('../sellers/service');
 const dashboardService = require('./dashboard.service');
 const catalogService = require('./catalog.service');
+const sellerService = require('./seller.service');
 
 const getDashboard = async (req, res) => {
   const dashboard = await dashboardService.getDashboard(req.validated.query.days);
@@ -15,6 +16,20 @@ const listSellers = async (req, res) => {
 
 const moderateSeller = async (req, res) => {
   const sellerProfile = await sellersService.moderate(req.validated.params.id, req.validated.body);
+  sendSuccess(res, { sellerProfile });
+};
+
+const getSeller = async (req, res) => {
+  const detail = await sellerService.getSellerDetail(req.validated.params.id);
+  sendSuccess(res, { ...detail });
+};
+
+const noteSeller = async (req, res) => {
+  const sellerProfile = await sellerService.setAdminNote(
+    req.validated.params.id,
+    req.validated.body.note,
+    req.user.id,
+  );
   sendSuccess(res, { sellerProfile });
 };
 
@@ -36,6 +51,11 @@ const updateCategory = async (req, res) => {
 const listProducts = async (req, res) => {
   const { items, meta } = await catalogService.listProducts(req.validated.query);
   sendSuccess(res, items, 200, meta);
+};
+
+const archiveProduct = async (req, res) => {
+  const product = await catalogService.archiveProduct(req.validated.params.id);
+  sendSuccess(res, { product });
 };
 
 const updateProductFeatured = async (req, res) => {
@@ -65,10 +85,13 @@ module.exports = {
   getDashboard,
   listSellers,
   moderateSeller,
+  getSeller,
+  noteSeller,
   listCategories,
   createCategory,
   updateCategory,
   listProducts,
+  archiveProduct,
   updateProductFeatured,
   getHomepage,
   updateHomepage,

@@ -46,6 +46,10 @@ const sellerParams = z.object({
   id: z.string().uuid('must be a valid seller id'),
 });
 
+const adminNoteBody = z.object({
+  note: z.string().trim().min(2).max(1000),
+});
+
 const moderateBody = z
   .object({
     status: z.enum(['approved', 'rejected']),
@@ -61,4 +65,11 @@ const moderateBody = z
     }
   });
 
-module.exports = { applyBody, updateProfileBody, listQuery, sellerParams, moderateBody };
+module.exports = {
+  applyBody,
+  updateProfileBody,
+  listQuery,
+  sellerParams,
+  adminNoteBody,
+  moderateBody,
+};

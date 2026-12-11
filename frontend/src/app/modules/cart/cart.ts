@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -51,6 +52,11 @@ export class CartPage {
     this.busyItemId.set(itemId);
     request.pipe(finalize(() => this.busyItemId.set(null))).subscribe({
       error: (error: unknown) => {
+        if (error instanceof HttpErrorResponse && error.status === 404) {
+          this.actionError.set('Your bag changed — we refreshed it. Please review the items.');
+          this.cartService.refresh();
+          return;
+        }
         this.actionError.set(apiErrorMessage(error, 'We could not update your bag.'));
       },
     });

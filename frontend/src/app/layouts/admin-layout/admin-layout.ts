@@ -45,7 +45,10 @@ export class AdminLayout {
     },
     {
       label: 'Marketplace',
-      items: [{ label: 'Sellers', path: '/admin/sellers', icon: 'storefront' }],
+      items: [
+        { label: 'Sellers', path: '/admin/sellers', icon: 'storefront' },
+        { label: 'Product reports', path: '/admin/reports', icon: 'flag' },
+      ],
     },
   ];
 
