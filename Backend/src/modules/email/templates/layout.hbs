@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>{{subject}}</title>
+    <style>
+      body { margin: 0; padding: 0; background: #f6f4ee; }
+      table { border-collapse: collapse; }
+      a { color: #173f35; }
+      .email-shell { width: 100%; background: #f6f4ee; padding: 32px 12px; }
+      .email-card { width: 100%; max-width: 640px; background: #ffffff; border: 1px solid #e7e4db; border-radius: 16px; overflow: hidden; }
+      .email-pad { padding: 40px 40px 32px; }
+      .eyebrow { font-family: 'Source Code Pro', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #d96545; }
+      .headline { margin: 14px 0 0; font-family: 'Newsreader', Georgia, serif; font-size: 38px; line-height: 1.08; font-weight: 500; color: #173f35; }
+      .copy { margin: 20px 0 0; font-family: 'Manrope', Arial, sans-serif; font-size: 15px; line-height: 1.7; color: #68716b; }
+      .button { display: inline-block; padding: 14px 22px; border-radius: 10px; background: #173f35; color: #ffffff !important; font-family: 'Manrope', Arial, sans-serif; font-size: 14px; font-weight: 700; text-decoration: none; }
+      .button-wrap { padding: 26px 0 0; }
+      .fine { margin: 24px 0 0; font-family: 'Manrope', Arial, sans-serif; font-size: 12px; line-height: 1.7; color: #68716b; word-break: break-word; }
+      .rule { height: 1px; background: #e7e4db; margin: 28px 0; }
+      .footer { padding: 20px 40px 28px; background: #f6f4ee; border-top: 1px solid #e7e4db; font-family: 'Manrope', Arial, sans-serif; font-size: 12px; line-height: 1.7; color: #68716b; }
+      @media only screen and (max-width: 480px) {
+        .email-pad { padding: 30px 24px 24px !important; }
+        .footer { padding: 18px 24px 24px !important; }
+        .headline { font-size: 32px !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0">{{preheader}}</div>
+    <table role="presentation" class="email-shell" width="100%" cellpadding="0" cellspacing="0">
+      <tr>
+        <td align="center">
+          <table role="presentation" class="email-card" width="100%" cellpadding="0" cellspacing="0">
+            <tr>
+              <td class="email-pad">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td style="font-family:'Newsreader',Georgia,serif;font-size:25px;font-weight:600;letter-spacing:-0.02em;color:#173f35">
+                      {{appName}}<span style="color:#d96545">.</span>
+                    </td>
+                    <td align="right" style="font-family:'Source Code Pro',ui-monospace,monospace;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#68716b">
+                      India · INR
+                    </td>
+                  </tr>
+                </table>
+                <div class="rule"></div>
+                {{{body}}}
+              </td>
+            </tr>
+            <tr>
+              <td class="footer">
+                <p style="margin:0">Objects for considered living, from independent Indian sellers.</p>
+                <p style="margin:8px 0 0">
+                  Need help? Reply to this email or write to
+                  <a href="mailto:{{supportEmail}}" style="color:#173f35">{{supportEmail}}</a>.
+                </p>
+                <p style="margin:8px 0 0">
+                  <a href="{{frontendUrl}}" style="color:#173f35">{{frontendUrl}}</a> ·
+                  © {{year}} {{appName}}
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

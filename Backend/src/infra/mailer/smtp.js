@@ -10,9 +10,9 @@ const transporter = nodemailer.createTransport({
   auth: user ? { user, pass: password } : undefined,
 });
 
-const sendMail = async ({ to, subject, text, html }) => {
+const sendMail = async ({ to, from = config.mail.from, subject, text, html }) => {
   const info = await transporter.sendMail({
-    from: config.mail.from,
+    from,
     to,
     subject,
     text,

@@ -10,6 +10,18 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Client,
   },
   {
+    path: 'forgot-password',
+    renderMode: RenderMode.Client,
+  },
+  {
+    path: 'reset-password',
+    renderMode: RenderMode.Client,
+  },
+  {
+    path: 'verify-email',
+    renderMode: RenderMode.Client,
+  },
+  {
     path: 'account',
     renderMode: RenderMode.Client,
   },

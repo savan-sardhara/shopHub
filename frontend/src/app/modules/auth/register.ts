@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
@@ -14,10 +14,10 @@ import { apiErrorMessage } from '../../core/utils/api-error';
 export class RegisterPage {
   private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
-  private readonly router = inject(Router);
 
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal('');
+  protected readonly registered = signal<{ fullName: string; email: string } | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
     fullName: ['', [Validators.required, Validators.minLength(2)]],
@@ -49,7 +49,9 @@ export class RegisterPage {
       })
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
-        next: () => void this.router.navigate(['/account']),
+        next: (session) => {
+          this.registered.set({ fullName: session.user.fullName, email: session.user.email });
+        },
         error: (error: unknown) => {
           this.errorMessage.set(apiErrorMessage(error, 'We could not create your account.'));
         },

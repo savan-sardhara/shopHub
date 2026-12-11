@@ -20,11 +20,15 @@ export class LoginPage {
   private readonly returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
 
   protected readonly isProduction = environment.production;
+  protected readonly emailVerified = this.route.snapshot.queryParamMap.get('verified') === '1';
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal('');
 
   protected readonly form = this.fb.nonNullable.group({
-    email: ['', [Validators.required, Validators.email]],
+    email: [
+      this.route.snapshot.queryParamMap.get('email') || '',
+      [Validators.required, Validators.email],
+    ],
     password: ['', [Validators.required, Validators.minLength(8)]],
   });
 

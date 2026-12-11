@@ -1,0 +1,65 @@
+module.exports = [
+  {
+    fullName: 'Mohan Sharma',
+    email: 'mohan-sh@yopmail.com',
+    phone: '+91 98200 11001',
+    address: {
+      label: 'Home',
+      line1: '14 Marine Crescent',
+      line2: 'Colaba',
+      city: 'Mumbai',
+      state: 'Maharashtra',
+      postalCode: '400001',
+    },
+  },
+  {
+    fullName: 'Asha Kapoor',
+    email: 'asha-sh@yopmail.com',
+    phone: '+91 98450 22002',
+    address: {
+      label: 'Home',
+      line1: '22 Lavelle Road',
+      line2: 'Ashok Nagar',
+      city: 'Bengaluru',
+      state: 'Karnataka',
+      postalCode: '560001',
+    },
+  },
+  {
+    fullName: 'Rohan Verma',
+    email: 'rohan-sh@yopmail.com',
+    phone: '+91 98110 33003',
+    address: {
+      label: 'Home',
+      line1: '9 Hauz Khas Village',
+      city: 'New Delhi',
+      state: 'Delhi',
+      postalCode: '110016',
+    },
+  },
+  {
+    fullName: 'Priya Nair',
+    email: 'priya-sh@yopmail.com',
+    phone: '+91 98470 44004',
+    address: {
+      label: 'Home',
+      line1: '31 Marine Drive',
+      line2: 'Fort Kochi',
+      city: 'Kochi',
+      state: 'Kerala',
+      postalCode: '682001',
+    },
+  },
+  {
+    fullName: 'Kabir Singh',
+    email: 'kabir-sh@yopmail.com',
+    phone: '+91 98290 55005',
+    address: {
+      label: 'Home',
+      line1: '18 Civil Lines',
+      city: 'Jaipur',
+      state: 'Rajasthan',
+      postalCode: '302006',
+    },
+  },
+];

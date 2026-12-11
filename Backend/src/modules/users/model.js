@@ -44,15 +44,26 @@ const findUserByEmail = async (email, client = null) => {
 };
 
 const createUser = async (
-  { id, email, passwordHash, fullName, phone = null, role = 'customer', status = 'active' },
+  {
+    id,
+    email,
+    passwordHash,
+    fullName,
+    phone = null,
+    role = 'customer',
+    status = 'active',
+    emailVerifiedAt = null,
+  },
   client = null,
 ) => {
   const result = await run(
     client,
-    `INSERT INTO users (id, email, password_hash, full_name, phone, role, status)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO users (
+       id, email, password_hash, full_name, phone, role, status, email_verified_at
+     )
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      RETURNING ${userColumns}`,
-    [id, email, passwordHash, fullName, phone, role, status],
+    [id, email, passwordHash, fullName, phone, role, status, emailVerifiedAt],
   );
   return result.rows[0];
 };
@@ -85,6 +96,29 @@ const updateUser = async (id, fields, client = null) => {
      WHERE id = $1
      RETURNING ${userColumns}`,
     params,
+  );
+  return result.rows[0] || null;
+};
+
+const markEmailVerified = async (id, client = null) => {
+  const result = await run(
+    client,
+    `UPDATE users
+     SET email_verified_at = coalesce(email_verified_at, now()), updated_at = now()
+     WHERE id = $1
+     RETURNING ${userColumns}`,
+    [id],
+  );
+  return result.rows[0] || null;
+};
+
+const updatePassword = async (id, passwordHash, client = null) => {
+  const result = await run(
+    client,
+    `UPDATE users SET password_hash = $2, updated_at = now()
+     WHERE id = $1
+     RETURNING ${userColumns}`,
+    [id, passwordHash],
   );
   return result.rows[0] || null;
 };
@@ -218,6 +252,8 @@ module.exports = {
   findUserByEmail,
   createUser,
   updateUser,
+  markEmailVerified,
+  updatePassword,
   touchLastLogin,
   findAddresses,
   findAddressById,

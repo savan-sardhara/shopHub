@@ -1,0 +1,141 @@
+<section
+  class="mx-auto grid max-w-[1440px] gap-10 px-6 py-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-stretch lg:px-10 lg:py-20"
+>
+  <div class="flex flex-col justify-between rounded-panel bg-forest p-8 text-canvas sm:p-10">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-citrus">Email check</p>
+      <h1 class="mt-5 font-display text-5xl leading-[1.02] sm:text-6xl">
+        One small click, then you're in.
+      </h1>
+      <p class="mt-6 max-w-md text-sm leading-6 text-canvas/70">
+        Confirming your email keeps order updates, seller replies and saved pieces attached to the
+        right account.
+      </p>
+    </div>
+    <div class="mt-12 border-t border-canvas/15 pt-5 text-sm text-canvas/60">
+      <p>Links expire after 24 hours.</p>
+      <p class="mt-2 font-mono text-xs uppercase tracking-[0.16em]">INR · India</p>
+    </div>
+  </div>
+
+  <div class="rounded-panel border border-hairline bg-surface p-8 sm:p-10">
+    @switch (state()) {
+      @case ('verifying') {
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">
+          Confirming your email
+        </p>
+        <h2 class="mt-3 font-display text-4xl text-forest">Just a moment.</h2>
+        <div class="mt-8 h-1.5 w-full overflow-hidden rounded-full bg-canvas">
+          <div class="h-full w-1/2 animate-pulse rounded-full bg-forest"></div>
+        </div>
+      }
+      @case ('verified') {
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">
+          Email confirmed
+        </p>
+        <h2 class="mt-3 font-display text-4xl text-forest">You're all set.</h2>
+        <p class="mt-6 text-sm leading-6 text-muted">
+          <strong class="text-ink">{{ verifiedEmail() || 'Your email address' }}</strong> is
+          confirmed. Welcome aboard — we sent a hello to that inbox as well.
+        </p>
+        @if (differentUser()) {
+          <p
+            class="mt-4 rounded-control border border-hairline bg-canvas px-4 py-3 text-sm text-muted"
+          >
+            You are currently signed in as
+            <strong class="text-ink">{{ currentUser()?.email }}</strong>. This link verified a
+            different address, so we have not changed your session.
+          </p>
+        }
+        <div class="mt-8 flex flex-wrap gap-3">
+          @if (verifiedByCurrentUser()) {
+            <a
+              routerLink="/account"
+              class="rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-forest-soft"
+              >Go to your account</a
+            >
+          } @else if (differentUser()) {
+            <button
+              type="button"
+              (click)="switchAccount()"
+              class="rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-forest-soft"
+            >
+              Sign out and sign in as {{ verifiedEmail() }}
+            </button>
+          } @else {
+            <a
+              routerLink="/login"
+              [queryParams]="{ email: verifiedEmail(), verified: '1' }"
+              class="rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-forest-soft"
+              >Sign in to your account</a
+            >
+          }
+          <a
+            routerLink="/shop"
+            class="rounded-control border border-hairline bg-canvas px-5 py-2.5 text-sm font-semibold text-forest transition-colors hover:border-forest/30"
+            >Browse the marketplace</a
+          >
+        </div>
+      }
+      @case ('error') {
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">
+          Link not accepted
+        </p>
+        <h2 class="mt-3 font-display text-4xl text-forest">Let's send a fresh one.</h2>
+        <p
+          class="mt-6 rounded-control border border-terracotta/30 bg-terracotta/5 px-4 py-3 text-sm text-terracotta"
+        >
+          {{ errorMessage() }}
+        </p>
+      }
+      @default {
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">
+          Check your inbox
+        </p>
+        <h2 class="mt-3 font-display text-4xl text-forest">Find the email from us.</h2>
+        <p class="mt-6 text-sm leading-6 text-muted">
+          Open the confirmation link we sent when you created your account. If it has expired, ask
+          for another below.
+        </p>
+      }
+    }
+
+    @if (state() !== 'verified') {
+      <form
+        class="mt-8 space-y-5 border-t border-hairline pt-8"
+        [formGroup]="form"
+        (ngSubmit)="resend()"
+        novalidate
+      >
+        <div>
+          <label for="email" class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+            >Send a new link to</label
+          >
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-forest"
+            placeholder="you@example.com"
+          />
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <p class="mt-2 text-xs text-terracotta">Enter a valid email address.</p>
+          }
+        </div>
+
+        @if (resendMessage()) {
+          <p class="text-sm text-forest">{{ resendMessage() }}</p>
+        }
+
+        <button
+          type="submit"
+          [disabled]="resending()"
+          class="w-full rounded-control border border-forest bg-canvas px-6 py-3 text-sm font-semibold text-forest transition-colors hover:bg-forest hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {{ resending() ? 'Sending…' : 'Send a new verification link' }}
+        </button>
+      </form>
+    }
+  </div>
+</section>

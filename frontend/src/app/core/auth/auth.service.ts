@@ -5,7 +5,9 @@ import { ApiSuccess } from '../models/api.models';
 import {
   AuthSessionResponse,
   AuthUser,
+  EmailActionResponse,
   LoginPayload,
+  PasswordResetPayload,
   RegisterPayload,
   UserRole,
 } from '../models/identity.models';
@@ -78,6 +80,30 @@ export class AuthService {
         map((response) => response.data),
         tap((session) => this.setSession(session)),
       );
+  }
+
+  forgotPassword(email: string): Observable<EmailActionResponse> {
+    return this.http
+      .post<ApiSuccess<EmailActionResponse>>(`${this.baseUrl}/auth/forgot-password`, { email })
+      .pipe(map((response) => response.data));
+  }
+
+  resetPassword(payload: PasswordResetPayload): Observable<EmailActionResponse> {
+    return this.http
+      .post<ApiSuccess<EmailActionResponse>>(`${this.baseUrl}/auth/reset-password`, payload)
+      .pipe(map((response) => response.data));
+  }
+
+  verifyEmail(token: string): Observable<EmailActionResponse> {
+    return this.http
+      .post<ApiSuccess<EmailActionResponse>>(`${this.baseUrl}/auth/verify-email`, { token })
+      .pipe(map((response) => response.data));
+  }
+
+  resendVerification(email: string): Observable<EmailActionResponse> {
+    return this.http
+      .post<ApiSuccess<EmailActionResponse>>(`${this.baseUrl}/auth/resend-verification`, { email })
+      .pipe(map((response) => response.data));
   }
 
   refreshSession(): Observable<AuthSessionResponse> {

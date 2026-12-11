@@ -38,6 +38,9 @@ export class AccountPage {
   protected readonly profileError = signal('');
   protected readonly addressMessage = signal('');
   protected readonly addressError = signal('');
+  protected readonly resendingVerification = signal(false);
+  protected readonly verificationMessage = signal('');
+  protected readonly verificationError = signal('');
 
   protected readonly profileForm = this.fb.nonNullable.group({
     fullName: [this.user()?.fullName ?? '', [Validators.required, Validators.minLength(2)]],
@@ -240,6 +243,29 @@ export class AccountPage {
         this.addressError.set(apiErrorMessage(error, 'We could not remove this address.'));
       },
     });
+  }
+
+  protected resendVerification(): void {
+    const email = this.user()?.email;
+    if (!email) {
+      return;
+    }
+    this.verificationMessage.set('');
+    this.verificationError.set('');
+    this.resendingVerification.set(true);
+    this.auth
+      .resendVerification(email)
+      .pipe(finalize(() => this.resendingVerification.set(false)))
+      .subscribe({
+        next: () => {
+          this.verificationMessage.set('A fresh verification link is on its way.');
+        },
+        error: (error: unknown) => {
+          this.verificationError.set(
+            apiErrorMessage(error, 'We could not send a new verification link.'),
+          );
+        },
+      });
   }
 
   protected logout(): void {

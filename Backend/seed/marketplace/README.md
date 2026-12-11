@@ -39,6 +39,14 @@ Inside Compose:
 docker compose exec backend npm run seed:marketplace
 ```
 
+Create the separate Yopmail demo profiles (idempotent, does not truncate):
+
+```bash
+npm run seed:mailbox
+# inside Compose
+docker compose exec backend npm run seed:mailbox
+```
+
 The root `products/` directory is mounted read-only at `/products` in the backend
 container. Set `MARKETPLACE_DATASET_DIR` when running outside the repository
 layout. The script refuses to run with `NODE_ENV=production`.
@@ -110,6 +118,24 @@ All accounts use `SEED_PASSWORD` or the development default `Password123!`.
 
 Customers with zero orders still have accounts and can be used to test empty
 order states; some have seeded active carts.
+
+## Yopmail test profiles
+
+`npm run seed:mailbox` creates or updates these five customer accounts and queues a
+verification email for any unverified address. It is safe to re-run and uses
+`SEED_PASSWORD` (`Password123!` by default).
+
+| Name | Email | City |
+| --- | --- | --- |
+| Mohan Sharma | `mohan-sh@yopmail.com` | Mumbai |
+| Asha Kapoor | `asha-sh@yopmail.com` | Bengaluru |
+| Rohan Verma | `rohan-sh@yopmail.com` | New Delhi |
+| Priya Nair | `priya-sh@yopmail.com` | Kochi |
+| Kabir Singh | `kabir-sh@yopmail.com` | Jaipur |
+
+Open the inbox directly with
+`https://yopmail.com/en/?mohan-sh@yopmail.com` (replace the address as needed).
+The destructive marketplace seed does not run `seed:mailbox`.
 
 ## Held-back products
 

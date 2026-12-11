@@ -19,6 +19,35 @@
   </div>
 
   <div class="mt-8 space-y-6">
+    @if (!user()?.emailVerifiedAt) {
+      <section class="rounded-panel border border-citrus bg-citrus/20 p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-forest">
+              Verify your email
+            </p>
+            <p class="mt-2 text-sm leading-6 text-forest/80">
+              Confirm {{ user()?.email }} so order updates and seller replies reach the right inbox.
+            </p>
+            @if (verificationMessage()) {
+              <p class="mt-2 text-sm font-semibold text-forest">{{ verificationMessage() }}</p>
+            }
+            @if (verificationError()) {
+              <p class="mt-2 text-sm text-terracotta">{{ verificationError() }}</p>
+            }
+          </div>
+          <button
+            type="button"
+            (click)="resendVerification()"
+            [disabled]="resendingVerification()"
+            class="rounded-control border border-forest bg-canvas px-4 py-2.5 text-sm font-semibold text-forest transition-colors hover:bg-forest hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {{ resendingVerification() ? 'Sending…' : 'Resend link' }}
+          </button>
+        </div>
+      </section>
+    }
+
     <div class="grid gap-3 sm:grid-cols-3">
       <a
         routerLink="/orders"

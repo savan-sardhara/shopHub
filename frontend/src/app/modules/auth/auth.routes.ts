@@ -12,4 +12,19 @@ export const AUTH_ROUTES: Routes = [
     canActivate: [guestGuard],
     loadComponent: () => import('./register').then((module) => module.RegisterPage),
   },
+  {
+    path: 'forgot-password',
+    loadComponent: () =>
+      import('./forgot-password/forgot-password').then((module) => module.ForgotPasswordPage),
+  },
+  {
+    path: 'reset-password',
+    loadComponent: () =>
+      import('./reset-password/reset-password').then((module) => module.ResetPasswordPage),
+  },
+  {
+    path: 'verify-email',
+    loadComponent: () =>
+      import('./verify-email/verify-email').then((module) => module.VerifyEmailPage),
+  },
 ];

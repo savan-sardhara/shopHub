@@ -56,6 +56,22 @@ export interface RegisterPayload extends LoginPayload {
   phone?: string;
 }
 
+export interface PasswordResetRequest {
+  email: string;
+}
+
+export interface PasswordResetPayload {
+  token: string;
+  password: string;
+}
+
+export interface EmailActionResponse {
+  sent?: boolean;
+  verified?: boolean;
+  reset?: boolean;
+  user?: AuthUser;
+}
+
 export interface UpdateProfilePayload {
   fullName?: string;
   email?: string;

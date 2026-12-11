@@ -46,6 +46,25 @@ services:
       retries: 10
       start_period: 20s
 
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: shophub-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-shophub}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-shophub_rabbitmq_password}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
   backend:
     build:
       context: ./Backend
@@ -58,10 +77,13 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     environment:
       NODE_ENV: development
       PORT: 3000
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:4200}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:4200}
       DATABASE_URL: postgres://${POSTGRES_USER:-shophub}:${POSTGRES_PASSWORD:-shophub_password}@postgres:5432/${POSTGRES_DB:-shophub}
       PGHOST: postgres
       PGPORT: 5432
@@ -78,14 +100,19 @@ services:
       S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-shophub_minio_password}
       S3_BUCKET: ${S3_BUCKET:-shop-hub}
       S3_REGION: ${S3_REGION:-us-east-1}
-      MAIL_DRIVER: ${MAIL_DRIVER:-console}
+      MAIL_DRIVER: ${MAIL_DRIVER:-smtp}
       MAIL_FROM: ${MAIL_FROM:-ShopHub <no-reply@shophub.local>}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURE: ${SMTP_SECURE:-false}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      QUEUE_DRIVER: ${QUEUE_DRIVER:-memory}
+      EMAIL_VERIFICATION_REQUIRED: ${EMAIL_VERIFICATION_REQUIRED:-false}
+      EMAIL_VERIFICATION_TTL_MINUTES: ${EMAIL_VERIFICATION_TTL_MINUTES:-1440}
+      PASSWORD_RESET_TTL_MINUTES: ${PASSWORD_RESET_TTL_MINUTES:-60}
+      QUEUE_DRIVER: ${QUEUE_DRIVER:-rabbitmq}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-shophub}:${RABBITMQ_PASSWORD:-shophub_rabbitmq_password}@rabbitmq:5672
+      RABBITMQ_EMAIL_QUEUE: ${RABBITMQ_EMAIL_QUEUE:-shophub.email}
       PAYMENT_DRIVER: ${PAYMENT_DRIVER:-stub}
       PAYMENT_HOLD_MINUTES: ${PAYMENT_HOLD_MINUTES:-15}
       RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
@@ -105,3 +132,4 @@ services:
 volumes:
   pgdata:
   minio_data:
+  rabbitmq_data:

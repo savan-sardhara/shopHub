@@ -20,100 +20,136 @@
   </div>
 
   <div class="rounded-panel border border-hairline bg-surface p-8 sm:p-10">
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">New account</p>
-        <h2 class="mt-3 font-display text-4xl text-forest">Create your account</h2>
-      </div>
-      <a
-        routerLink="/login"
-        class="text-sm font-semibold text-forest underline decoration-hairline underline-offset-4 hover:decoration-forest"
-        >Already registered?</a
-      >
-    </div>
-
-    <form class="mt-8 space-y-5" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <div>
-        <label for="fullName" class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
-          >Full name</label
-        >
-        <input
-          id="fullName"
-          type="text"
-          formControlName="fullName"
-          autocomplete="name"
-          class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-forest"
-          placeholder="Asha Verma"
-        />
-        @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
-          <p class="mt-2 text-xs text-terracotta">Enter your full name.</p>
-        }
-      </div>
-
-      <div class="grid gap-5 sm:grid-cols-2">
+    @if (!registered()) {
+      <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <label for="email" class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
-            >Email</label
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">
+            New account
+          </p>
+          <h2 class="mt-3 font-display text-4xl text-forest">Create your account</h2>
+        </div>
+        <a
+          routerLink="/login"
+          class="text-sm font-semibold text-forest underline decoration-hairline underline-offset-4 hover:decoration-forest"
+          >Already registered?</a
+        >
+      </div>
+
+      <form class="mt-8 space-y-5" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div>
+          <label for="fullName" class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+            >Full name</label
           >
           <input
-            id="email"
-            type="email"
-            formControlName="email"
-            autocomplete="email"
+            id="fullName"
+            type="text"
+            formControlName="fullName"
+            autocomplete="name"
             class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-forest"
-            placeholder="you@example.com"
+            placeholder="Asha Verma"
           />
-          @if (form.controls.email.touched && form.controls.email.invalid) {
-            <p class="mt-2 text-xs text-terracotta">Enter a valid email address.</p>
+          @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+            <p class="mt-2 text-xs text-terracotta">Enter your full name.</p>
           }
         </div>
+
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label for="email" class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+              >Email</label
+            >
+            <input
+              id="email"
+              type="email"
+              formControlName="email"
+              autocomplete="email"
+              class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-forest"
+              placeholder="you@example.com"
+            />
+            @if (form.controls.email.touched && form.controls.email.invalid) {
+              <p class="mt-2 text-xs text-terracotta">Enter a valid email address.</p>
+            }
+          </div>
+          <div>
+            <label for="phone" class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+              >Phone
+              <span class="normal-case tracking-normal text-muted/70">(optional)</span></label
+            >
+            <input
+              id="phone"
+              type="tel"
+              formControlName="phone"
+              autocomplete="tel"
+              class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-forest"
+              placeholder="+91 98000 00000"
+            />
+          </div>
+        </div>
+
         <div>
-          <label for="phone" class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
-            >Phone <span class="normal-case tracking-normal text-muted/70">(optional)</span></label
+          <label for="password" class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+            >Password</label
           >
           <input
-            id="phone"
-            type="tel"
-            formControlName="phone"
-            autocomplete="tel"
+            id="password"
+            type="password"
+            formControlName="password"
+            autocomplete="new-password"
             class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-forest"
-            placeholder="+91 98000 00000"
+            placeholder="At least 8 characters"
           />
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <p class="mt-2 text-xs text-terracotta">Use at least 8 characters.</p>
+          }
         </div>
-      </div>
 
-      <div>
-        <label for="password" class="text-xs font-semibold uppercase tracking-[0.14em] text-muted"
-          >Password</label
-        >
-        <input
-          id="password"
-          type="password"
-          formControlName="password"
-          autocomplete="new-password"
-          class="mt-2 w-full rounded-control border border-hairline bg-canvas px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-forest"
-          placeholder="At least 8 characters"
-        />
-        @if (form.controls.password.touched && form.controls.password.invalid) {
-          <p class="mt-2 text-xs text-terracotta">Use at least 8 characters.</p>
+        @if (errorMessage()) {
+          <p
+            class="rounded-control border border-terracotta/30 bg-terracotta/5 px-4 py-3 text-sm text-terracotta"
+          >
+            {{ errorMessage() }}
+          </p>
         }
-      </div>
 
-      @if (errorMessage()) {
-        <p
-          class="rounded-control border border-terracotta/30 bg-terracotta/5 px-4 py-3 text-sm text-terracotta"
+        <button
+          type="submit"
+          [disabled]="submitting()"
+          class="w-full rounded-control bg-forest px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-forest-soft disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {{ errorMessage() }}
-        </p>
-      }
-
-      <button
-        type="submit"
-        [disabled]="submitting()"
-        class="w-full rounded-control bg-forest px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-forest-soft disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {{ submitting() ? 'Creating account…' : 'Create account' }}
-      </button>
-    </form>
+          {{ submitting() ? 'Creating account…' : 'Create account' }}
+        </button>
+      </form>
+    } @else {
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-terracotta">
+        Welcome aboard
+      </p>
+      <h2 class="mt-3 font-display text-4xl leading-tight text-forest">
+        Hello, {{ registered()?.fullName }}.
+      </h2>
+      <p class="mt-6 text-sm leading-6 text-muted">
+        Your ShopHub account is ready. We sent a welcome email and a verification link to
+        <strong class="text-ink">{{ registered()?.email }}</strong>.
+      </p>
+      <p class="mt-4 text-sm leading-6 text-muted">
+        Open your inbox and confirm the address when you have a moment. You can start shopping right
+        away.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a
+          routerLink="/account"
+          class="rounded-control bg-forest px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-forest-soft"
+          >Go to your account</a
+        >
+        <a
+          routerLink="/verify-email"
+          [queryParams]="{ email: registered()?.email }"
+          class="rounded-control border border-hairline bg-canvas px-5 py-2.5 text-sm font-semibold text-forest transition-colors hover:border-forest/30"
+          >Resend verification</a
+        >
+      </div>
+      <p class="mt-8 border-t border-hairline pt-5 text-xs leading-5 text-muted">
+        Wrong address? You can change your email from your account profile.
+      </p>
+    }
   </div>
 </section>

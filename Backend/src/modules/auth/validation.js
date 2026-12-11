@@ -1,11 +1,6 @@
 const { z } = require('zod');
 
-const email = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .email('must be a valid email address')
-  .max(254);
+const email = z.string().trim().toLowerCase().email('must be a valid email address').max(254);
 
 const phone = z
   .string()
@@ -14,10 +9,7 @@ const phone = z
   .max(20)
   .regex(/^[+0-9][0-9\s-]*$/, 'must be a valid phone number');
 
-const optionalPhone = z.preprocess(
-  (value) => (value === '' ? undefined : value),
-  phone.optional(),
-);
+const optionalPhone = z.preprocess((value) => (value === '' ? undefined : value), phone.optional());
 
 const nullableText = (max) =>
   z.preprocess(
@@ -36,6 +28,19 @@ const loginBody = z.object({
   email,
   password: z.string().min(1, 'is required').max(72),
 });
+
+const actionToken = z.string().trim().min(20, 'must be a valid token').max(512);
+
+const forgotPasswordBody = z.object({ email });
+
+const resetPasswordBody = z.object({
+  token: actionToken,
+  password: z.string().min(8, 'must be at least 8 characters').max(72),
+});
+
+const verifyEmailBody = z.object({ token: actionToken });
+
+const resendVerificationBody = z.object({ email });
 
 const updateProfileBody = z
   .object({
@@ -86,6 +91,10 @@ const addressParams = z.object({
 module.exports = {
   registerBody,
   loginBody,
+  forgotPasswordBody,
+  resetPasswordBody,
+  verifyEmailBody,
+  resendVerificationBody,
   updateProfileBody,
   createAddressBody,
   updateAddressBody,

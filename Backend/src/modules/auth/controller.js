@@ -49,4 +49,34 @@ const me = async (req, res) => {
   sendSuccess(res, { user });
 };
 
-module.exports = { register, login, refresh, logout, me };
+const forgotPassword = async (req, res) => {
+  const result = await authService.forgotPassword(req.validated.body.email);
+  sendSuccess(res, result, 202);
+};
+
+const resetPassword = async (req, res) => {
+  const result = await authService.resetPassword(req.validated.body);
+  sendSuccess(res, result);
+};
+
+const verifyEmail = async (req, res) => {
+  const result = await authService.verifyEmail(req.validated.body.token);
+  sendSuccess(res, result);
+};
+
+const resendVerification = async (req, res) => {
+  const result = await authService.resendVerification(req.validated.body.email);
+  sendSuccess(res, result, 202);
+};
+
+module.exports = {
+  register,
+  login,
+  refresh,
+  logout,
+  me,
+  forgotPassword,
+  resetPassword,
+  verifyEmail,
+  resendVerification,
+};

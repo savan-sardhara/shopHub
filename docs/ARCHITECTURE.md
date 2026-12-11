@@ -1,6 +1,6 @@
 # Shop-Hub — Architecture & Decisions
 
-> Status: **Marketplace Phase 1 plus admin storefront merchandising complete on 2026-12-10.** Seller notification read-state, the seller-style admin console/dashboard, first-party traffic analytics, and admin homepage/category/featured-product controls are implemented and verified. Admin review/return oversight was retired; sellers own those queues. Live card capture/refund and return refunds are verified; a public webhook tunnel smoke test is still pending. Marketplace Phase 2 (commission snapshots + admin operations) has not started; see `docs/PHASED-ROADMAP.md`.
+> Status: **Marketplace Phase 1 plus admin storefront merchandising complete on 2026-12-10.** Seller notification read-state, the seller-style admin console/dashboard, first-party traffic analytics, and admin homepage/category/featured-product controls are implemented and verified. Admin review/return oversight was retired; sellers own those queues. Registration email verification, password reset, welcome/password-changed emails, and RabbitMQ-backed delivery are implemented and verified with Gmail SMTP + Yopmail test accounts on 2026-12-11. Live card capture/refund and return refunds are verified; a public webhook tunnel smoke test is still pending. Marketplace Phase 2 (commission snapshots + admin operations) has not started; see `docs/PHASED-ROADMAP.md`.
 > This file is the source of truth for scope and conventions.
 
 ## Product goal
@@ -60,7 +60,7 @@ Shared infrastructure implemented in Phase 0:
 - `src/config/db.js` — `pg` pool, `query`, `withTransaction`, `ping`.
 - `src/middleware/` — `auth`, `authorize`, `validate`, `rateLimit`, `requestId`, `errorHandler`.
 - `src/utils/` — `ApiError`, `asyncHandler`, `response`, `pagination`, `money`, `slug`, `id`, `tokens`.
-- `src/infra/` — `storage` (S3 + presigning + bootstrap), `mailer` (console/SMTP), `queue` (memory), `payments` (Razorpay/stub).
+- `src/infra/` — `storage` (S3 + presigning + bootstrap), `mailer` (console/SMTP), `queue` (memory/RabbitMQ), `payments` (Razorpay/stub).
 - `src/events/` — in-process event bus + event names.
 - `src/routes/index.js` — mounts feature routers under `/api/v1`.
 
@@ -159,16 +159,17 @@ Implemented:
   order summary and checkout. `?buy=<productId>` limits the order to that product; the rest of the bag stays saved.
 - `modules/orders/` — guarded `/orders` history with pagination and `/orders/:id` detail with address snapshot,
   items, totals, payment state and status timeline.
-- `modules/auth/`, `modules/account/`, `modules/seller/`, `modules/admin/` — login/register, account overview with
-  profile edit (name/email/phone) + addresses; seller apply/status/dashboard, product list/create/edit with
+- `modules/auth/`, `modules/account/`, `modules/seller/`, `modules/admin/` — login/register, forgot/reset password,
+  email verification, account overview with profile edit (name/email/phone) + addresses; seller apply/status/dashboard, product list/create/edit with
   presigned image upload (max 4, cover-first) and archive/restore, seller order fulfilment, payments, refunds and
   store settings; admin dashboard KPIs/traffic/sales series/storefront controls, seller approve/reject moderation,
   homepage editing, category management, and featured-product curation.
 - Root `app.routes.ts` — lazy-loads features; storefront routes first, then the shared account shell for
   `/account` + `/orders` (guarded) and `/wishlist` (public), `/seller/apply`, top-level `/seller` + `/admin` guarded
   layouts, and a global wildcard last.
-- `app.routes.server.ts` — public catalog/home/detail use `RenderMode.Server`; cart/checkout/orders and auth/account/
-  seller/admin use `RenderMode.Client` (browser session/cookie state).
+- `app.routes.server.ts` — public catalog/home/detail use `RenderMode.Server`; cart/checkout/orders and auth
+  login/register/forgot-password/reset-password/verify-email/account/seller/admin use `RenderMode.Client`
+  (browser session/cookie state).
 - `app.config.ts` — `provideHttpClient(withFetch(), withInterceptors([...]))`, a browser-only auth
   initializer that restores the session before bootstrap when a session hint exists, and a browser-only analytics
   initializer (never runs during SSR).
@@ -234,6 +235,10 @@ Identity endpoints:
 | POST         | `/api/v1/auth/login`             | email/password; rate-limited; sets cookies        |
 | POST         | `/api/v1/auth/refresh`           | rotates refresh token, revokes the old hash       |
 | POST         | `/api/v1/auth/logout`            | revokes current refresh token, clears cookie      |
+| POST         | `/api/v1/auth/forgot-password`   | queues a one-time reset link; always returns sent |
+| POST         | `/api/v1/auth/reset-password`    | consumes reset token, updates password, revokes sessions |
+| POST         | `/api/v1/auth/verify-email`      | consumes verification token; does not create a session |
+| POST         | `/api/v1/auth/resend-verification` | queues another verification link when eligible |
 | GET          | `/api/v1/auth/me`                | current user + seller profile                     |
 | GET/PATCH    | `/api/v1/users/me`               | profile read/update (name, phone, avatar)         |
 | GET/POST     | `/api/v1/users/me/addresses`     | list/create shipping addresses                    |
@@ -474,7 +479,8 @@ Summary:
 - Partial checkout uses optional cart-line `itemIds`; only those lines are ordered/cleared. Buy now derives them on
   the frontend from `?buy=<productId>` so a guest cart line survives sign-in/merge.
 - Saved pieces are browser-local (`shophub_wishlist`) and not synced to the account; clearing site storage clears them.
-- Account email edits apply immediately through `PATCH /users/me`; there is no re-verification flow yet.
+- Registration verifies the email through a one-time link, but account email edits still apply immediately through
+  `PATCH /users/me`; there is no re-verification flow on email change yet.
 - Auth is attached only to `environment.apiUrl` requests so the bearer token is not sent to presigned MinIO PUT URLs.
 - Seller product writes require an approved seller; admin rejection/suspension archives that seller's products. Archived
   products are read-only until restored to draft, after which they can be edited and reactivated.
@@ -492,8 +498,15 @@ Summary:
 - The webhook route is mounted before `express.json` so it can verify the HMAC against the raw body; keep that order.
 - Docker compose forwards payment/SMTP vars from root `.env`, while local backend runs read `Backend/.env`. Empty
   compose values still override, so configure real values in root `.env` for Docker and `Backend/.env` locally.
-- `MAIL_DRIVER=console` is the default. `MAIL_DRIVER=smtp` requires `SMTP_HOST` plus provider credentials; Yopmail
-  can receive but cannot send. Payment emails are fire-and-forget and never block the order transaction.
+- `MAIL_DRIVER=console` is the local default and `QUEUE_DRIVER=memory` is the backend default; Compose sets
+  `QUEUE_DRIVER=rabbitmq`. `MAIL_DRIVER=smtp` requires `SMTP_HOST` plus provider credentials; Yopmail can receive but
+  cannot send. Emails are queued and fire-and-forget, never blocking the auth/order transaction. Restart the backend
+  after changing mail/queue env so the worker reconnects.
+- Email verification links verify the token's account, not the browser session. The frontend therefore asks the user to
+  sign in (or switch accounts) instead of treating a successful verification as a login. Tokens are SHA-256 hashed,
+  single-use, and expire after `EMAIL_VERIFICATION_TTL_MINUTES` / `PASSWORD_RESET_TTL_MINUTES`.
+- The RabbitMQ adapter retries the broker every 5 seconds and re-binds the email consumer after a restart; normal
+  queue shutdown is quiet. Open Yopmail inboxes directly with `https://yopmail.com/en/?mohan-sh@yopmail.com`.
 - The payment reaper runs every 60 seconds only when `PAYMENT_DRIVER=razorpay`. It restores the cart for unpaid
   expiries/cancellations but not for paid refunds.
 - The frontend only attempts session restore when the `shophub_has_session` localStorage hint exists; guests therefore avoid a noisy 401 on boot. Stale hints clear on failed refresh.
@@ -503,6 +516,7 @@ Summary:
 - Dynamic SSR routes must not stay `RenderMode.Prerender`; use `Server`/`Client` for DB-backed pages.
 - `zod` strips unknown keys by default; use `.strict()` when a payload must be closed.
 - `npm run seed` truncates users, catalog, carts, orders, payments, refunds, returns, reviews, analytics and homepage settings before reseeding. Run it only against a disposable development database.
-- Marketplace seed image keys are deterministic; reseeding reuses the same URLs. Old MinIO objects from earlier seeds remain as harmless orphans because the database is replaced, not the bucket.
+- Marketplace seed image keys are deterministic; reseeding reuses the same URLs. It prunes stale objects under the public
+  `products/`, `categories/`, and `homepage/` prefixes after upload, but leaves unrelated private objects alone.
 - Product grid images use native lazy loading; below-the-fold images stay blank until scroll in screenshots.
 - SSR calls the absolute `environment.apiUrl` (`http://localhost:3000/api/v1`) from Node; keep the backend reachable while running `ng serve`/`npm run build` with SSR.

@@ -39,7 +39,11 @@ const schema = z
     JWT_REFRESH_TTL: z.string().trim().min(1).default('7d'),
     BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(10),
 
-    RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(15 * 60 * 1000),
+    RATE_LIMIT_WINDOW_MS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(15 * 60 * 1000),
     RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
 
     S3_ENDPOINT: httpUrl.default('http://localhost:9000'),
@@ -51,17 +55,41 @@ const schema = z
     S3_UPLOAD_TTL_SECONDS: z.coerce.number().int().positive().default(600),
     S3_READ_TTL_SECONDS: z.coerce.number().int().positive().default(900),
 
-    MAIL_DRIVER: z.enum(['console', 'smtp']).default('console'),
-    MAIL_FROM: z.string().trim().min(1).default('ShopHub <no-reply@shophub.local>'),
+    FRONTEND_URL: httpUrl.default('http://localhost:4200'),
+    MAIL_DRIVER: z.enum(['console', 'smtp']).optional(),
+    MAIL_FROM: z.string().trim().min(1).optional(),
     SMTP_HOST: optionalString,
-    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
     SMTP_SECURE: z
+      .enum(['true', 'false'])
+      .optional()
+      .transform((value) => (value === undefined ? undefined : value === 'true')),
+    SMTP_USER: optionalString,
+    SMTP_PASSWORD: optionalString,
+    EMAIL_VERIFICATION_REQUIRED: z
       .enum(['true', 'false'])
       .default('false')
       .transform((value) => value === 'true'),
-    SMTP_USER: optionalString,
-    SMTP_PASSWORD: optionalString,
-    QUEUE_DRIVER: z.enum(['memory']).default('memory'),
+    EMAIL_VERIFICATION_TTL_MINUTES: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(24 * 60),
+    PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().positive().default(60),
+    QUEUE_DRIVER: z.enum(['memory', 'rabbitmq']).default('memory'),
+    RABBITMQ_URL: optionalString,
+    RABBITMQ_EMAIL_QUEUE: z.string().trim().min(1).default('shophub.email'),
+
+    EMAIL_TRANSPORT: z.enum(['console', 'smtp']).optional(),
+    EMAIL_HOST: optionalString,
+    EMAIL_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+    EMAIL_SECURE: z
+      .enum(['true', 'false'])
+      .optional()
+      .transform((value) => (value === undefined ? undefined : value === 'true')),
+    EMAIL_USER: optionalString,
+    EMAIL_PASS: optionalString,
+    EMAIL_FROM: z.string().trim().min(1).optional(),
     PAYMENT_DRIVER: z.enum(['stub', 'razorpay']).default('stub'),
     PAYMENT_HOLD_MINUTES: z.coerce.number().int().min(1).max(60).default(15),
     RAZORPAY_KEY_ID: optionalString,
@@ -95,11 +123,20 @@ const schema = z
       }
     }
 
-    if (env.MAIL_DRIVER === 'smtp' && !env.SMTP_HOST) {
+    const mailDriver = env.MAIL_DRIVER ?? env.EMAIL_TRANSPORT ?? 'console';
+    const smtpHost = env.SMTP_HOST ?? env.EMAIL_HOST;
+    if (mailDriver === 'smtp' && !smtpHost) {
       ctx.addIssue({
         code: 'custom',
         path: ['SMTP_HOST'],
         message: 'SMTP_HOST is required when MAIL_DRIVER=smtp',
+      });
+    }
+    if (env.QUEUE_DRIVER === 'rabbitmq' && !env.RABBITMQ_URL) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['RABBITMQ_URL'],
+        message: 'RABBITMQ_URL is required when QUEUE_DRIVER=rabbitmq',
       });
     }
 
@@ -163,6 +200,11 @@ const config = {
     password: env.PGPASSWORD,
     database: env.PGDATABASE,
   },
+  app: {
+    name: 'ShopHub',
+    frontendUrl: env.FRONTEND_URL,
+    supportEmail: env.MAIL_FROM ?? env.EMAIL_FROM ?? 'ShopHub <no-reply@shophub.local>',
+  },
   auth: {
     accessSecret: env.JWT_ACCESS_SECRET,
     refreshSecret: env.JWT_REFRESH_SECRET,
@@ -189,18 +231,26 @@ const config = {
     readTtlSeconds: env.S3_READ_TTL_SECONDS,
   },
   mail: {
-    driver: env.MAIL_DRIVER,
-    from: env.MAIL_FROM,
+    driver: env.MAIL_DRIVER ?? env.EMAIL_TRANSPORT ?? 'console',
+    from: env.MAIL_FROM ?? env.EMAIL_FROM ?? 'ShopHub <no-reply@shophub.local>',
+    verificationRequired: env.EMAIL_VERIFICATION_REQUIRED,
+    verificationTtlMinutes: env.EMAIL_VERIFICATION_TTL_MINUTES,
+    passwordResetTtlMinutes: env.PASSWORD_RESET_TTL_MINUTES,
     smtp: {
-      host: env.SMTP_HOST,
-      port: env.SMTP_PORT,
-      secure: env.SMTP_SECURE,
-      user: env.SMTP_USER,
-      password: env.SMTP_PASSWORD,
+      host: env.SMTP_HOST ?? env.EMAIL_HOST,
+      port: env.SMTP_PORT ?? env.EMAIL_PORT ?? 587,
+      secure: env.SMTP_SECURE ?? env.EMAIL_SECURE ?? false,
+      user: env.SMTP_USER ?? env.EMAIL_USER,
+      password: env.SMTP_PASSWORD ?? env.EMAIL_PASS,
     },
   },
   queue: {
     driver: env.QUEUE_DRIVER,
+    rabbitmq: {
+      url: env.RABBITMQ_URL,
+      emailQueue: env.RABBITMQ_EMAIL_QUEUE,
+      prefetch: 5,
+    },
   },
   payments: {
     driver: env.PAYMENT_DRIVER,
